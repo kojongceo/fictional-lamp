@@ -1,0 +1,1473 @@
+<!doctype html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>캐시팝 · 명품·일간 추첨</title>
+<link rel="icon" type="image/png" href="assets/pictures/diamond.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.min.css">
+<style>
+:root {
+  --ground: #F6F7F9;
+  --card: #FFFFFF;
+  --fill: #F1F3F5;
+  --text: #111214;
+  --quiet: #6B7078;
+  --faint: #9AA0A8;
+  --key: #000000;
+  --on-key: #FFFFFF;
+  --green: #0F9D58;
+  --green-bg: rgba(15, 157, 88, .12);
+  --amber: #D97706;
+  --amber-bg: rgba(217, 119, 6, .12);
+  --red: #DC2626;
+  --red-bg: rgba(220, 38, 38, .10);
+  --radius-card: 20px;
+  --radius-part: 12px;
+  --shadow-float: 0 8px 28px rgb(0 0 0 / .14);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ground: #101114;
+    --card: #1B1D22;
+    --fill: rgb(255 255 255 / .08);
+    --text: #F4F5F7;
+    --quiet: #B6BAC4;
+    --faint: #7E8490;
+    --key: #F4F5F7;
+    --on-key: #111214;
+    --green: #34D399;
+    --green-bg: rgba(52, 211, 153, .16);
+    --amber: #FBBF24;
+    --amber-bg: rgba(251, 191, 36, .16);
+    --red: #F87171;
+    --red-bg: rgba(248, 113, 113, .16);
+  }
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; padding: 0; background: var(--ground); color: var(--text); }
+body {
+  font-family: Pretendard, system-ui, -apple-system, sans-serif;
+  font-variant-numeric: tabular-nums;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  padding-bottom: calc(86px + env(safe-area-inset-bottom));
+}
+button {
+  font: inherit;
+  color: inherit;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  padding: 0;
+  transition: transform 120ms ease-out, opacity 120ms ease-out;
+}
+button:active { transform: scale(.97); }
+button:disabled { opacity: .45; cursor: default; transform: none; }
+.glyph { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+
+.wrap { max-width: 980px; margin: 0 auto; padding: 16px 16px 24px; overflow-x: clip; }
+@media (min-width: 740px) { .wrap { padding: 22px 24px 32px; } }
+
+/* Top bar */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.brand { display: flex; align-items: center; gap: 7px; }
+.brand img { width: 26px; height: 26px; object-fit: contain; }
+.brand-name { font-size: 18px; font-weight: 800; letter-spacing: -0.02em; }
+.top-right { display: flex; align-items: center; gap: 6px; }
+.bal-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--card);
+  padding: 6px 11px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* Grid */
+.grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+@media (min-width: 740px) {
+  .grid { grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr); align-items: start; gap: 16px; }
+  .span-full { grid-column: 1 / -1; min-width: 0; }
+}
+
+/* Raffle switcher pills */
+.raffle-tabs {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 10px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  min-width: 0;
+}
+.raffle-tabs::-webkit-scrollbar { display: none; }
+.rtab {
+  padding: 8px 13px;
+  min-height: 38px;
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--quiet);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.rtab.active { background: var(--key); color: var(--on-key); }
+
+/* Horizontal carousel */
+.carousel-wrap { min-width: 0; width: 100%; }
+.carousel {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  scrollbar-width: none;
+  padding-bottom: 4px;
+  min-width: 0;
+}
+.carousel::-webkit-scrollbar { display: none; }
+
+.hero {
+  flex: 0 0 92%;
+  scroll-snap-align: start;
+  color: #FFFFFF;
+  border-radius: var(--radius-card);
+  padding: 20px 18px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+@media (min-width: 740px) {
+  .hero { flex: 0 0 calc((100% - 24px) / 3); padding: 18px 16px; }
+}
+.hero.gucci { background: radial-gradient(120% 140% at 85% 0%, rgba(212,175,55,.36) 0%, rgba(212,175,55,0) 46%), linear-gradient(135deg, #1B1F2A 0%, #0E1118 55%, #2A2118 100%); }
+.hero.chicken { background: radial-gradient(120% 140% at 85% 0%, rgba(251,146,60,.40) 0%, rgba(251,146,60,0) 48%), linear-gradient(135deg, #3B1D16 0%, #261614 55%, #5A2A18 100%); }
+.hero.starbucks { background: radial-gradient(120% 140% at 85% 0%, rgba(16,185,129,.38) 0%, rgba(16,185,129,0) 48%), linear-gradient(135deg, #0E2320 0%, #08201B 55%, #143B2E 100%); }
+
+.hero-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.hero-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: rgb(255 255 255 / .18);
+  color: #FFFFFF;
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.hero-period {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: rgb(255 255 255 / .88);
+  background: rgb(0 0 0 / .24);
+  padding: 4px 9px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.hero-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.hero-headline {
+  font-size: 21px;
+  font-weight: 800;
+  line-height: 1.24;
+  letter-spacing: -0.03em;
+  margin: 0;
+  text-wrap: balance;
+}
+.hero-prize-img { width: 56px; height: 56px; object-fit: contain; flex-shrink: 0; }
+.hero-copy {
+  font-size: 12.5px;
+  color: rgb(255 255 255 / .82);
+  margin: 7px 0 0;
+  line-height: 1.4;
+}
+.hero-progress { margin-top: 16px; }
+.hero-prog-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 12px;
+  color: rgb(255 255 255 / .84);
+  margin-bottom: 7px;
+}
+.hero-prog-num { font-size: 18px; font-weight: 800; color: #FFFFFF; }
+.hero-track {
+  height: 9px;
+  background: rgb(255 255 255 / .22);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.hero-fill {
+  height: 100%;
+  background: #FFFFFF;
+  border-radius: 999px;
+  transition: width 260ms ease-out;
+}
+.hero-actions {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 7px;
+  margin-top: 16px;
+}
+.hero-btn {
+  background: #FFFFFF;
+  color: #111214;
+  border-radius: 12px;
+  min-height: 46px;
+  padding: 0 12px;
+  font-size: 14px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+.hero-btn-ghost {
+  background: rgb(255 255 255 / .16);
+  color: #FFFFFF;
+  border-radius: 12px;
+  min-height: 46px;
+  padding: 0 12px;
+  font-size: 12.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.hero-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-top: 12px;
+}
+.hero-stat {
+  background: rgb(255 255 255 / .12);
+  border-radius: 10px;
+  padding: 8px 9px;
+}
+.hero-stat-label { font-size: 10.5px; color: rgb(255 255 255 / .74); }
+.hero-stat-val { font-size: 13.5px; font-weight: 800; margin-top: 2px; }
+
+.dots {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 10px;
+}
+@media (min-width: 740px) { .dots { display: none; } }
+.dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--faint);
+  opacity: .45;
+  transition: width 180ms ease-out, opacity 180ms ease-out;
+}
+.dot.active { width: 20px; background: var(--key); opacity: 1; }
+
+.guarantee-bar {
+  margin-top: 12px;
+  background: var(--card);
+  border-radius: 14px;
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12.5px;
+  color: var(--quiet);
+}
+.guarantee-bar button {
+  background: var(--fill);
+  color: var(--text);
+  border-radius: 999px;
+  padding: 6px 11px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* Cards */
+.card { background: var(--card); border-radius: var(--radius-card); padding: 18px; min-width: 0; }
+.card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.card-title-row { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.card-title-row img { width: 34px; height: 34px; object-fit: contain; flex-shrink: 0; }
+.card-title { font-size: 16px; font-weight: 700; letter-spacing: -0.01em; margin: 0; text-wrap: balance; }
+.card-sub { font-size: 12.5px; color: var(--quiet); margin-top: 2px; }
+.card-meta { font-size: 12.5px; color: var(--quiet); font-weight: 600; white-space: nowrap; }
+
+/* Buttons */
+.btn-primary {
+  width: 100%;
+  min-height: 46px;
+  border-radius: var(--radius-part);
+  background: var(--key);
+  color: var(--on-key);
+  font-size: 14.5px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 14px;
+}
+.btn-sub {
+  min-height: 44px;
+  border-radius: var(--radius-part);
+  background: var(--fill);
+  color: var(--text);
+  font-size: 13.5px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 14px;
+}
+.btn-row { display: flex; gap: 8px; }
+.btn-row > * { flex: 1; }
+
+/* Unit economics */
+.seg-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-bottom: 12px; }
+@media (min-width: 520px) { .seg-row { grid-template-columns: repeat(4, 1fr); } }
+.seg-btn { min-height: 40px; border-radius: 10px; background: var(--fill); font-size: 12.5px; font-weight: 700; padding: 0 6px; }
+.seg-btn.active { background: var(--key); color: var(--on-key); }
+.econ-rows { display: flex; flex-direction: column; gap: 9px; }
+.econ-row { display: flex; justify-content: space-between; align-items: center; font-size: 14px; }
+.econ-row .lbl { color: var(--quiet); }
+.econ-row .val { font-weight: 700; }
+.econ-row.total {
+  padding-top: 10px;
+  margin-top: 2px;
+  border-top: 1px solid rgb(0 0 0 / .08);
+  font-size: 15.5px;
+}
+@media (prefers-color-scheme: dark) {
+  .econ-row.total { border-top-color: rgb(255 255 255 / .12); }
+}
+.econ-row.total .val.pos { color: var(--green); }
+.econ-note {
+  margin-top: 12px;
+  font-size: 12.5px;
+  color: var(--quiet);
+  background: var(--fill);
+  border-radius: 12px;
+  padding: 10px 12px;
+  line-height: 1.45;
+}
+
+/* Converter */
+.conv-boxes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+.conv-box { background: var(--fill); border-radius: 14px; padding: 14px; }
+.conv-label { font-size: 12px; color: var(--quiet); font-weight: 600; }
+.conv-val { font-size: 24px; font-weight: 800; margin-top: 4px; letter-spacing: -0.02em; }
+.conv-val .unit { font-size: 14px; font-weight: 600; color: var(--quiet); margin-left: 3px; }
+.conv-rate { font-size: 12.5px; color: var(--quiet); text-align: center; margin: 0 0 12px; }
+
+/* Offerwall list */
+.list { display: flex; flex-direction: column; gap: 8px; }
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px;
+  border-radius: 14px;
+  background: var(--fill);
+  min-height: 68px;
+}
+.row-left { display: flex; align-items: center; gap: 11px; min-width: 0; }
+.row-left img { width: 34px; height: 34px; object-fit: contain; flex-shrink: 0; }
+.row-title { font-size: 14.5px; font-weight: 700; }
+.row-sub { font-size: 12px; color: var(--quiet); margin-top: 3px; }
+.row-tag {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--green);
+  background: var(--green-bg);
+  padding: 2px 7px;
+  border-radius: 999px;
+  margin-left: 4px;
+  vertical-align: middle;
+}
+.pill-btn {
+  min-height: 40px;
+  padding: 0 13px;
+  border-radius: 999px;
+  background: var(--key);
+  color: var(--on-key);
+  font-size: 12.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.pill-btn.done { background: var(--green-bg); color: var(--green); }
+
+/* Shop categories & lively bright product cards */
+.shop-cats {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 4px;
+  margin-bottom: 12px;
+  min-width: 0;
+}
+.shop-cats::-webkit-scrollbar { display: none; }
+.scat {
+  min-height: 40px;
+  padding: 0 15px;
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--quiet);
+  font-size: 13.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
+  box-shadow: 0 1px 4px rgb(0 0 0 / .05);
+}
+.scat.active { background: var(--key); color: var(--on-key); }
+
+.conv-banner {
+  background: radial-gradient(120% 160% at 90% 0%, rgba(129,140,248,.32) 0%, rgba(129,140,248,0) 50%), linear-gradient(135deg, #171A22 0%, #101218 55%, #1F1A2E 100%);
+  color: #FFFFFF;
+  border-radius: var(--radius-card);
+  padding: 16px 18px;
+  margin-bottom: 14px;
+  overflow: hidden;
+}
+.conv-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.conv-top-title { font-size: 15px; font-weight: 800; }
+.conv-top-sub { font-size: 12px; color: rgb(255 255 255 / .80); margin-top: 2px; }
+.conv-mini-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.conv-mini-box {
+  background: rgb(255 255 255 / .16);
+  border-radius: 12px;
+  padding: 10px 12px;
+}
+.conv-mini-label { font-size: 11px; color: rgb(255 255 255 / .78); font-weight: 600; }
+.conv-mini-val { font-size: 20px; font-weight: 800; margin-top: 2px; }
+.conv-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.conv-btn-w {
+  min-height: 42px;
+  border-radius: 11px;
+  background: #FFFFFF;
+  color: #111214;
+  font-size: 13px;
+  font-weight: 800;
+}
+.conv-btn-g {
+  min-height: 42px;
+  border-radius: 11px;
+  background: rgb(255 255 255 / .20);
+  color: #FFFFFF;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.shop-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 11px; }
+@media (min-width: 740px) { .shop-grid { grid-template-columns: repeat(4, 1fr); } }
+.shop-item {
+  background: var(--card);
+  border-radius: 18px;
+  padding: 11px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  text-align: left;
+  box-shadow: 0 2px 10px rgb(0 0 0 / .04);
+}
+.shop-stage {
+  height: 92px;
+  border-radius: 13px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+.shop-stage img { width: 58px; height: 58px; object-fit: contain; }
+.shop-brand-tag {
+  position: absolute;
+  top: 7px;
+  left: 7px;
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / .88);
+  color: #111214;
+}
+.stage-cvs { background: linear-gradient(135deg, #E8F3FF, #D6EBFF); }
+.stage-cafe { background: linear-gradient(135deg, #FFF3E4, #FFE4C4); }
+.stage-chicken { background: linear-gradient(135deg, #FFECE8, #FFD8CF); }
+.stage-gas { background: linear-gradient(135deg, #E6FBF1, #CBF5E0); }
+@media (prefers-color-scheme: dark) {
+  .stage-cvs { background: linear-gradient(135deg, #1A2A3D, #132030); }
+  .stage-cafe { background: linear-gradient(135deg, #352719, #291D12); }
+  .stage-chicken { background: linear-gradient(135deg, #381F1A, #2A1612); }
+  .stage-gas { background: linear-gradient(135deg, #153126, #10251C); }
+  .shop-brand-tag { background: rgb(0 0 0 / .55); color: #F4F5F7; }
+}
+.shop-name { font-size: 13.5px; font-weight: 700; line-height: 1.3; min-height: 35px; }
+.shop-price-row { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
+.shop-price { font-size: 15.5px; font-weight: 800; }
+.shop-orig { font-size: 11px; color: var(--quiet); }
+.shop-buy {
+  width: 100%;
+  min-height: 36px;
+  border-radius: 10px;
+  background: var(--fill);
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.shop-buy.ready { background: var(--key); color: var(--on-key); }
+
+/* Attendance */
+.stamps { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-bottom: 12px; }
+.stamp {
+  background: var(--fill);
+  border-radius: 10px;
+  padding: 8px 4px;
+  text-align: center;
+  min-height: 54px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+.stamp.done { background: var(--key); color: var(--on-key); }
+.stamp.today { background: var(--green-bg); color: var(--green); }
+.stamp-day { font-size: 10.5px; opacity: .78; font-weight: 600; }
+.stamp-pt { font-size: 11.5px; font-weight: 700; }
+
+/* History */
+.hist-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 2px; min-height: 48px; }
+.hist-title { font-size: 14px; font-weight: 600; }
+.hist-time { font-size: 12px; color: var(--quiet); margin-top: 2px; }
+.hist-amt { font-size: 14px; font-weight: 700; white-space: nowrap; }
+.hist-amt.plus { color: var(--green); }
+.hist-amt.minus { color: var(--red); }
+.empty { text-align: center; padding: 24px 12px; color: var(--quiet); font-size: 13.5px; }
+
+.feedback-row { display: flex; justify-content: center; margin-top: 10px; }
+.feedback-note {
+  margin: 0;
+  font-size: 13px;
+  color: var(--quiet);
+  padding: 10px 14px;
+  border-radius: 999px;
+  background: var(--card);
+}
+
+/* Bottom Tabbar */
+.tabbar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: var(--card);
+  padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
+  display: flex;
+  justify-content: center;
+  z-index: 20;
+  box-shadow: 0 -1px 0 rgb(0 0 0 / .06);
+}
+@media (prefers-color-scheme: dark) {
+  .tabbar { box-shadow: 0 -1px 0 rgb(255 255 255 / .07); }
+}
+.tabbar-inner { width: 100%; max-width: 520px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.tab {
+  min-height: 48px;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--quiet);
+}
+.tab.active { color: var(--text); font-weight: 700; }
+.view { display: none; }
+.view.active { display: block; }
+
+/* Modal */
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: rgb(0 0 0 / .48);
+  display: none;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 16px 16px calc(16px + env(safe-area-inset-bottom));
+  z-index: 50;
+}
+.overlay.open { display: flex; }
+@media (min-width: 600px) { .overlay { align-items: center; } }
+.sheet {
+  width: 100%;
+  max-width: 400px;
+  background: var(--card);
+  border-radius: 22px;
+  padding: 20px;
+  box-shadow: var(--shadow-float);
+}
+.sheet-title { font-size: 17.5px; font-weight: 800; margin: 0 0 6px; }
+.sheet-desc { font-size: 14px; color: var(--quiet); margin: 0 0 14px; line-height: 1.5; }
+.ad-bar { height: 8px; background: var(--fill); border-radius: 999px; overflow: hidden; margin: 12px 0 16px; }
+.ad-bar-fill { height: 100%; background: var(--key); width: 0%; transition: width 100ms linear; }
+.draw-box { background: var(--fill); border-radius: 16px; padding: 20px 14px; text-align: center; margin: 10px 0 16px; }
+.draw-num { font-size: 38px; font-weight: 900; letter-spacing: -0.02em; }
+.draw-sub { font-size: 13px; color: var(--quiet); margin-top: 4px; }
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(82px + env(safe-area-inset-bottom));
+  transform: translateX(-50%) translateY(12px);
+  background: var(--key);
+  color: var(--on-key);
+  padding: 11px 16px;
+  border-radius: 999px;
+  font-size: 13.5px;
+  font-weight: 700;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 180ms ease-out, transform 180ms ease-out;
+  z-index: 60;
+  white-space: nowrap;
+  box-shadow: var(--shadow-float);
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="topbar">
+    <div class="brand">
+      <img src="assets/pictures/diamond.png" alt="">
+      <span class="brand-name">캐시팝</span>
+    </div>
+    <div class="top-right">
+      <button class="bal-chip" type="button" onclick="goTab('shop')">🎟️ <span id="top-tickets">3</span>장</button>
+      <button class="bal-chip" type="button" onclick="goTab('shop')">🪙 <span id="top-points">500</span>P</button>
+    </div>
+  </header>
+
+  <!-- RAFFLE TAB -->
+  <section id="view-raffle" class="view active">
+    <div class="grid">
+      <div class="span-full carousel-wrap">
+        <div class="raffle-tabs" id="raffle-tabs">
+          <button class="rtab active" type="button" onclick="scrollRaffle(0)">주간 · 구찌 카드지갑</button>
+          <button class="rtab" type="button" onclick="scrollRaffle(1)">일간 · 치킨 세트</button>
+          <button class="rtab" type="button" onclick="scrollRaffle(2)">일간 · 스타벅스 3만원</button>
+        </div>
+
+        <div class="carousel" id="raffle-carousel"></div>
+
+        <div class="dots" id="raffle-dots">
+          <span class="dot active"></span>
+          <span class="dot"></span>
+          <span class="dot"></span>
+        </div>
+
+        <div class="guarantee-bar">
+          <span>미달 시 응모권 자동 반환 · 언제든 포인트 전환 가능</span>
+          <button type="button" onclick="goTab('shop')">포인트 바꾸기</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title-row">
+            <img src="assets/pictures/calculator.png" alt="">
+            <div>
+              <h2 class="card-title">회차별 수익 계산기</h2>
+              <div class="card-sub">주간·일간 마감 시 남는 금액 비교</div>
+            </div>
+          </div>
+        </div>
+        <div class="seg-row" id="econ-segs">
+          <button class="seg-btn active" type="button" data-mode="gucci" onclick="setEconMode('gucci')">주간 · 구찌</button>
+          <button class="seg-btn" type="button" data-mode="chicken" onclick="setEconMode('chicken')">일간 · 치킨</button>
+          <button class="seg-btn" type="button" data-mode="starbucks" onclick="setEconMode('starbucks')">일간 · 스벅</button>
+          <button class="seg-btn" type="button" data-mode="total" onclick="setEconMode('total')">주간 합계</button>
+        </div>
+        <div class="econ-rows" id="econ-rows"></div>
+        <div class="econ-note" id="econ-note"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title-row">
+            <img src="assets/pictures/ticket-roll.png" alt="">
+            <div>
+              <h2 class="card-title">응모권 빨리 모으기</h2>
+              <div class="card-sub">출석·고단가 오퍼월로 바로 확보</div>
+            </div>
+          </div>
+        </div>
+        <div class="list">
+          <div class="row">
+            <div class="row-left">
+              <img src="assets/pictures/game-controller.png" alt="">
+              <div>
+                <div class="row-title">신규 RPG Lv.10 달성<span class="row-tag">강력</span></div>
+                <div class="row-sub">예상 정산 단가 약 3,500원</div>
+              </div>
+            </div>
+            <button class="pill-btn" type="button" onclick="goTab('offerwall')">+5장</button>
+          </div>
+          <div class="row">
+            <div class="row-left">
+              <img src="assets/pictures/stamp-card.png" alt="">
+              <div>
+                <div class="row-title">오늘 출석 체크</div>
+                <div class="row-sub">매일 1장 · 7일 연속 3장</div>
+              </div>
+            </div>
+            <button class="pill-btn" type="button" onclick="claimAttendance()">+1장</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- OFFERWALL TAB -->
+  <section id="view-offerwall" class="view">
+    <div class="card" style="margin-bottom:14px">
+      <div class="card-head">
+        <div class="card-title-row">
+          <img src="assets/pictures/stamp-card.png" alt="">
+          <div>
+            <h2 class="card-title">매일 출석체크</h2>
+            <div class="card-sub">7일 연속이면 응모권 3장 보너스</div>
+          </div>
+        </div>
+        <span class="card-meta" id="att-meta">0 / 7일</span>
+      </div>
+      <div class="stamps" id="att-stamps"></div>
+      <button class="btn-primary" id="att-btn" type="button" onclick="claimAttendance()">오늘 출석하고 응모권 1장 받기</button>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title-row">
+          <img src="assets/pictures/ticket-roll.png" alt="">
+          <div>
+            <h2 class="card-title">고단가 오퍼월 미션</h2>
+            <div class="card-sub">무상 참여로만 응모권 지급 (유료 구매 없음)</div>
+          </div>
+        </div>
+        <span class="card-meta" id="ow-tickets">보유 3장</span>
+      </div>
+      <div class="list" id="offerwall-list"></div>
+    </div>
+    <div class="card" style="margin-top:14px">
+      <div class="row">
+        <div class="row-left">
+          <img src="assets/pictures/party-popper.png" alt="">
+          <div>
+            <div class="row-title">3초 보상형 광고 체험</div>
+            <div class="row-sub">실제 앱에선 1회당 약 8~16원 수익</div>
+          </div>
+        </div>
+        <button class="pill-btn" type="button" onclick="openMissionModal('ad', '3초 보상형 광고', 1, 2200)">+1장</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- CONVERT & SHOP TAB -->
+  <section id="view-shop" class="view">
+    <div class="shop-cats" id="shop-cats">
+      <button class="scat active" type="button" data-cat="all" onclick="setShopCat('all')">전체</button>
+      <button class="scat" type="button" data-cat="cvs" onclick="setShopCat('cvs')">🏪 편의점</button>
+      <button class="scat" type="button" data-cat="cafe" onclick="setShopCat('cafe')">☕ 카페</button>
+      <button class="scat" type="button" data-cat="chicken" onclick="setShopCat('chicken')">🍗 치킨</button>
+      <button class="scat" type="button" data-cat="gas" onclick="setShopCat('gas')">⛽ 주유소</button>
+    </div>
+
+    <div class="conv-banner">
+      <div class="conv-top">
+        <div>
+          <div class="conv-top-title">응모권 ↔ 포인트 바로 바꾸기</div>
+          <div class="conv-top-sub">체험 비율 1장 = 500P · 언제든 자유롭게 전환</div>
+        </div>
+      </div>
+      <div class="conv-mini-grid">
+        <div class="conv-mini-box">
+          <div class="conv-mini-label">보유 응모권</div>
+          <div class="conv-mini-val"><span id="conv-tickets">3</span>장</div>
+        </div>
+        <div class="conv-mini-box">
+          <div class="conv-mini-label">보유 포인트</div>
+          <div class="conv-mini-val"><span id="conv-points">500</span>P</div>
+        </div>
+      </div>
+      <div class="conv-btns">
+        <button class="conv-btn-w" type="button" onclick="ticketToPoint()">1장 → 500P</button>
+        <button class="conv-btn-g" type="button" onclick="pointToTicket()">500P → 1장</button>
+      </div>
+    </div>
+
+    <div class="shop-grid" id="shop-grid"></div>
+
+    <div class="card" style="margin-top:16px">
+      <div class="card-head">
+        <div class="card-title-row">
+          <img src="assets/pictures/coupon.png" alt="">
+          <div>
+            <h2 class="card-title">내 쿠폰 보관함</h2>
+            <div class="card-sub">교환한 모바일 쿠폰 내역 (체험용 · 실제 발송 없음)</div>
+          </div>
+        </div>
+      </div>
+      <div id="locker-list"></div>
+    </div>
+  </section>
+
+  <!-- HISTORY TAB -->
+  <section id="view-history" class="view">
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title-row">
+          <img src="assets/pictures/money-bag.png" alt="">
+          <div>
+            <h2 class="card-title">전체 활동 기록</h2>
+            <div class="card-sub">응모·전환·교환·추첨 시연 로그</div>
+          </div>
+        </div>
+        <button class="btn-sub" style="min-height:36px;padding:0 12px;font-size:12.5px" type="button" onclick="resetAll()">초기화</button>
+      </div>
+      <div id="history-list"></div>
+    </div>
+    <div class="feedback-row">
+      <p class="feedback-note">체험용 데모 · 실제 경품 지급과 현금 출금은 없습니다</p>
+    </div>
+  </section>
+</div>
+
+<!-- Bottom Tab Bar -->
+<nav class="tabbar" aria-label="하단 탭">
+  <div class="tabbar-inner">
+    <button class="tab active" type="button" data-tab="raffle" onclick="goTab('raffle')">
+      <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l2.7 5.5 6 .9-4.35 4.24 1.03 6-5.38-2.83-5.38 2.83 1.03-6L3.3 9.6l6-.9L12 3.2z"/></svg>
+      <span>명품·일간 추첨</span>
+    </button>
+    <button class="tab" type="button" data-tab="offerwall" onclick="goTab('offerwall')">
+      <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.2"/><circle cx="12" cy="12" r="1" fill="currentColor" stroke="none"/></svg>
+      <span>오퍼월</span>
+    </button>
+    <button class="tab" type="button" data-tab="shop" onclick="goTab('shop')">
+      <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.8 8h12.4l-.9 12.2H6.7L5.8 8z"/><path d="M9 8V6.3a3 3 0 0 1 6 0V8"/></svg>
+      <span>전환·상점</span>
+    </button>
+    <button class="tab" type="button" data-tab="history" onclick="goTab('history')">
+      <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.2h12v17.6l-2.4-1.5-2.4 1.5-2.4-1.5-2.4 1.5-2.4-1.5z"/><path d="M9 8h6M9 12h6M9 16h3.5"/></svg>
+      <span>기록</span>
+    </button>
+  </div>
+</nav>
+
+<!-- Mission Modal -->
+<div class="overlay" id="mission-modal">
+  <div class="sheet">
+    <h3 class="sheet-title" id="ms-title">미션 체험</h3>
+    <p class="sheet-desc">실제 앱에선 오퍼월 SDK(버즈빌·애디슨·TNK 등) 화면이 열리고 완료 시 자동 지급돼요.</p>
+    <div class="ad-bar"><div class="ad-bar-fill" id="ms-fill"></div></div>
+    <button class="btn-primary" id="ms-done-btn" type="button" disabled onclick="finishMission()">진행 중…</button>
+  </div>
+</div>
+
+<!-- Draw Modal -->
+<div class="overlay" id="draw-modal">
+  <div class="sheet">
+    <h3 class="sheet-title" id="draw-title">추첨 시연</h3>
+    <p class="sheet-desc" id="draw-desc">마감 인원 중 번호 1개를 무작위로 추첨하는 체험이에요. (실제 경품 지급 없음)</p>
+    <div class="draw-box">
+      <div class="draw-num" id="draw-num">000</div>
+      <div class="draw-sub" id="draw-sub">추첨 중…</div>
+    </div>
+    <button class="btn-primary" id="draw-close-btn" type="button" onclick="closeModal('draw-modal')">닫기</button>
+  </div>
+</div>
+
+<!-- Redeem Confirm Modal -->
+<div class="overlay" id="confirm-modal">
+  <div class="sheet">
+    <h3 class="sheet-title" id="cf-title">교환할까요?</h3>
+    <p class="sheet-desc" id="cf-desc"></p>
+    <div class="btn-row">
+      <button class="btn-sub" type="button" onclick="closeModal('confirm-modal')">취소</button>
+      <button class="btn-primary" id="cf-ok-btn" type="button">확인</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const RATE = 500;
+
+const RAFFLES = [
+  {
+    id: 'gucci',
+    cls: 'gucci',
+    period: '주간 추첨',
+    tag: '🔥 로또보다 8,145배 높은 확률',
+    title: '구찌 카드지갑',
+    sub: '정가 42만 원 상당 · 제세공과금 22% 별도',
+    img: 'assets/pictures/handbag.png',
+    goal: 1000,
+    initPool: 847
+  },
+  {
+    id: 'chicken',
+    cls: 'chicken',
+    period: '일간 추첨',
+    tag: '🍗 5만 원 이하 · 세금 0원',
+    title: '치킨 + 콜라 세트',
+    sub: '2.5만 원 상당 · 로또보다 8만 배 높은 확률',
+    img: 'assets/pictures/takeout-food.png',
+    goal: 100,
+    initPool: 72
+  },
+  {
+    id: 'starbucks',
+    cls: 'starbucks',
+    period: '일간 추첨',
+    tag: '☕ 5만 원 이하 · 세금 0원',
+    title: '스타벅스 3만 원권',
+    sub: '3만 원 기프트카드 · 다 차면 바로 추첨',
+    img: 'assets/pictures/coffee-cup.png',
+    goal: 100,
+    initPool: 61
+  }
+];
+
+const KEYS = {
+  tickets: 'cp4_tickets',
+  points: 'cp4_points',
+  pools: 'cp4_pools',
+  entries: 'cp4_entries',
+  doneMissions: 'cp4_done_missions',
+  streak: 'cp4_streak',
+  attDate: 'cp4_att_date',
+  locker: 'cp4_locker',
+  history: 'cp4_history',
+  econMode: 'cp4_econ_mode'
+};
+
+const MISSIONS = [
+  { id: 'game10', title: '신규 RPG Lv.10 달성', sub: '예상 정산 단가 약 3,500원', badge: '강력', reward: 5, img: 'assets/pictures/game-controller.png', ms: 2200 },
+  { id: 'finapp', title: '금융 앱 첫 가입·조회', sub: '예상 정산 단가 약 2,000원', badge: '인기', reward: 3, img: 'assets/pictures/credit-card.png', ms: 1900 },
+  { id: 'install', title: '추천 앱 설치 후 실행', sub: '예상 정산 단가 약 1,200원', badge: '빠름', reward: 2, img: 'assets/pictures/smartphone.png', ms: 1700 },
+  { id: 'survey', title: '1분 간단 설문 참여', sub: '예상 정산 단가 약 800원', badge: '쉬움', reward: 1, img: 'assets/pictures/checklist-clipboard.png', ms: 1500 }
+];
+
+const SHOP_ITEMS = [
+  // 편의점
+  { id: 'cvs_1000', catKey: 'cvs', brand: 'GS25', cat: '편의점', name: 'GS25 모바일 금액권 1,000원', price: 1000, img: 'assets/pictures/coupon.png' },
+  { id: 'cvs_banana', catKey: 'cvs', brand: 'CU', cat: '편의점', name: '빙그레 바나나맛 우유', price: 1700, img: 'assets/pictures/water-bottle.png' },
+  { id: 'cvs_ramen', catKey: 'cvs', brand: 'GS25', cat: '편의점', name: '신라면 큰사발 컵라면', price: 1800, img: 'assets/pictures/takeout-food.png' },
+  { id: 'cvs_kimbap', catKey: 'cvs', brand: '세븐일레븐', cat: '편의점', name: '삼각김밥 + 음료 세트', price: 2800, img: 'assets/pictures/lunch-box.png' },
+  { id: 'cvs_3000', catKey: 'cvs', brand: 'CU', cat: '편의점', name: 'CU 모바일 금액권 3,000원', price: 3000, img: 'assets/pictures/shopping-bag.png' },
+  { id: 'cvs_5000', catKey: 'cvs', brand: 'GS25', cat: '편의점', name: 'GS25 모바일 금액권 5,000원', price: 5000, img: 'assets/pictures/gift-card.png' },
+  // 카페
+  { id: 'cafe_mega', catKey: 'cafe', brand: '메가커피', cat: '카페', name: '아이스 아메리카노', price: 2000, img: 'assets/pictures/coffee-cup.png' },
+  { id: 'cafe_2000', catKey: 'cafe', brand: '컴포즈', cat: '카페', name: '카페 금액권 2,000원', price: 2000, img: 'assets/pictures/coupon.png' },
+  { id: 'cafe_sbux', catKey: 'cafe', brand: '스타벅스', cat: '카페', name: '카페 아메리카노 T', price: 4500, img: 'assets/pictures/coffee-mugs.png' },
+  { id: 'cafe_boba', catKey: 'cafe', brand: '공차', cat: '카페', name: '블랙 밀크티 + 펄', price: 4800, img: 'assets/pictures/bubble-tea.png' },
+  { id: 'cafe_set', catKey: 'cafe', brand: '스타벅스', cat: '카페', name: '라떼 + 크루아상 세트', price: 6800, img: 'assets/pictures/coffee-croissant.png' },
+  { id: 'cafe_5000', catKey: 'cafe', brand: '스타벅스', cat: '카페', name: '스타벅스 e카드 5,000원', price: 5000, img: 'assets/pictures/gift-card.png' },
+  // 치킨
+  { id: 'chk_side', catKey: 'chicken', brand: 'BBQ', cat: '치킨', name: '치즈볼 + 콜라 세트', price: 7500, img: 'assets/pictures/chocolate-box.png' },
+  { id: 'chk_bhc', catKey: 'chicken', brand: 'BHC', cat: '치킨', name: '뿌링클 + 콜라 세트', price: 21000, img: 'assets/pictures/plate-cutlery.png' },
+  { id: 'chk_bbq', catKey: 'chicken', brand: 'BBQ', cat: '치킨', name: '황금올리브 반반 + 콜라', price: 25000, img: 'assets/pictures/gift-pile.png' },
+  // 주유소
+  { id: 'gas_3000', catKey: 'gas', brand: 'GS칼텍스', cat: '주유소', name: '주유 할인권 3,000원', price: 3000, img: 'assets/pictures/car-coins.png' },
+  { id: 'gas_5000', catKey: 'gas', brand: 'SK에너지', cat: '주유소', name: '주유 금액권 5,000원', price: 5000, img: 'assets/pictures/transit-card.png' },
+  { id: 'gas_10000', catKey: 'gas', brand: 'S-OIL', cat: '주유소', name: '주유 상품권 10,000원', price: 10000, img: 'assets/pictures/car-key.png' },
+  { id: 'gas_30000', catKey: 'gas', brand: 'GS칼텍스', cat: '주유소', name: '주유 상품권 30,000원', price: 30000, img: 'assets/pictures/money-bag.png' }
+];
+
+let shopCat = sessionStorage.getItem('cp4_shop_cat') || 'all';
+function setShopCat(cat) {
+  shopCat = cat;
+  sessionStorage.setItem('cp4_shop_cat', cat);
+  render();
+}
+
+let missionTimer = null;
+let pendingMission = null;
+let confirmFn = null;
+
+function todayKey() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+function nowLabel() {
+  const d = new Date();
+  return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
+function getNum(k, def = 0) {
+  const v = localStorage.getItem(k);
+  const n = Number(v);
+  return v !== null && !Number.isNaN(n) ? n : def;
+}
+function getJson(k, def) {
+  try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : def; } catch { return def; }
+}
+function fmt(n) { return Number(n || 0).toLocaleString('ko-KR'); }
+
+function getPools() {
+  const saved = getJson(KEYS.pools, {});
+  const out = {};
+  RAFFLES.forEach(r => { out[r.id] = typeof saved[r.id] === 'number' ? saved[r.id] : r.initPool; });
+  return out;
+}
+function getEntries() {
+  const saved = getJson(KEYS.entries, {});
+  const out = {};
+  RAFFLES.forEach(r => { out[r.id] = typeof saved[r.id] === 'number' ? saved[r.id] : 0; });
+  return out;
+}
+
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(window.__t);
+  window.__t = setTimeout(() => el.classList.remove('show'), 2200);
+}
+function addHistory(title, deltaLabel, isPlus) {
+  const list = getJson(KEYS.history, []);
+  list.unshift({ title, deltaLabel, isPlus, time: nowLabel() });
+  localStorage.setItem(KEYS.history, JSON.stringify(list.slice(0, 60)));
+}
+function goTab(name) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('view-' + name).classList.add('active');
+  document.querySelector(`.tab[data-tab="${name}"]`).classList.add('active');
+  sessionStorage.setItem('cp4_tab', name);
+}
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+function scrollRaffle(idx) {
+  const car = document.getElementById('raffle-carousel');
+  const card = car.children[idx];
+  if (card) car.scrollTo({ left: card.offsetLeft - 4, behavior: 'smooth' });
+  setActiveRaffleDot(idx);
+}
+function setActiveRaffleDot(idx) {
+  document.querySelectorAll('#raffle-tabs .rtab').forEach((b, i) => b.classList.toggle('active', i === idx));
+  document.querySelectorAll('#raffle-dots .dot').forEach((d, i) => d.classList.toggle('active', i === idx));
+}
+
+document.getElementById('raffle-carousel').addEventListener('scroll', () => {
+  const car = document.getElementById('raffle-carousel');
+  const cardW = car.firstElementChild ? car.firstElementChild.offsetWidth + 12 : 1;
+  const idx = Math.max(0, Math.min(2, Math.round(car.scrollLeft / cardW)));
+  setActiveRaffleDot(idx);
+}, { passive: true });
+
+function enterRaffle(id) {
+  const r = RAFFLES.find(x => x.id === id);
+  if (!r) return;
+  const tickets = getNum(KEYS.tickets, 3);
+  if (tickets <= 0) { toast('응모권이 없어요! 오퍼월에서 모아 보세요'); goTab('offerwall'); return; }
+  const pools = getPools();
+  if (pools[id] >= r.goal) { toast('마감됐어요! 추첨 시연을 눌러 보세요'); return; }
+  pools[id] += 1;
+  const entries = getEntries();
+  entries[id] += 1;
+  localStorage.setItem(KEYS.tickets, String(tickets - 1));
+  localStorage.setItem(KEYS.pools, JSON.stringify(pools));
+  localStorage.setItem(KEYS.entries, JSON.stringify(entries));
+  addHistory(`[${r.period}] ${r.title} 응모 (#${pools[id]})`, '-1장', false);
+  render();
+  toast(`${r.title} 응모 완료! #${pools[id]}`);
+}
+
+function simulateDraw(id) {
+  const r = RAFFLES.find(x => x.id === id);
+  if (!r) return;
+  document.getElementById('draw-title').textContent = `[${r.period}] ${r.title} 추첨 시연`;
+  document.getElementById('draw-desc').textContent = `${fmt(r.goal)}명 마감 시 번호 1개를 무작위로 뽑는 체험이에요. (실제 지급 없음)`;
+  openModal('draw-modal');
+  const numEl = document.getElementById('draw-num');
+  const subEl = document.getElementById('draw-sub');
+  const btn = document.getElementById('draw-close-btn');
+  btn.disabled = true;
+  subEl.textContent = `${fmt(r.goal)}명 중 1명 뽑는 중…`;
+  let ticks = 0;
+  const iv = setInterval(() => {
+    numEl.textContent = String(Math.floor(Math.random() * r.goal) + 1).padStart(3, '0');
+    ticks++;
+    if (ticks >= 16) {
+      clearInterval(iv);
+      const win = Math.floor(Math.random() * r.goal) + 1;
+      numEl.textContent = `#${String(win).padStart(3, '0')}`;
+      subEl.textContent = `당첨 번호 #${win}! (실제 경품 지급 없음)`;
+      btn.disabled = false;
+      addHistory(`${r.title} 추첨 시연: #${win}`, '시연', true);
+      render();
+    }
+  }, 70);
+}
+
+function setEconMode(mode) {
+  localStorage.setItem(KEYS.econMode, mode);
+  render();
+}
+
+function ticketToPoint() {
+  const tickets = getNum(KEYS.tickets, 3);
+  if (tickets <= 0) { toast('바꿀 응모권이 없어요'); return; }
+  const points = getNum(KEYS.points, 500);
+  localStorage.setItem(KEYS.tickets, String(tickets - 1));
+  localStorage.setItem(KEYS.points, String(points + RATE));
+  addHistory('응모권 1장 → 포인트 전환', `+${RATE}P`, true);
+  render();
+  toast(`+${RATE}P로 바꿨어요!`);
+}
+
+function pointToTicket() {
+  const points = getNum(KEYS.points, 500);
+  if (points < RATE) { toast(`${RATE}P 이상 있어야 바꿀 수 있어요`); return; }
+  const tickets = getNum(KEYS.tickets, 3);
+  localStorage.setItem(KEYS.points, String(points - RATE));
+  localStorage.setItem(KEYS.tickets, String(tickets + 1));
+  addHistory(`${RATE}P → 응모권 1장 전환`, '+1장', true);
+  render();
+  toast('응모권 1장으로 바꿨어요!');
+}
+
+function askRedeem(id) {
+  const item = SHOP_ITEMS.find(x => x.id === id);
+  if (!item) return;
+  const pts = getNum(KEYS.points, 500);
+  if (pts < item.price) { toast(`${fmt(item.price - pts)}P가 더 필요해요`); return; }
+  document.getElementById('cf-title').textContent = item.name;
+  document.getElementById('cf-desc').textContent = `${fmt(item.price)}P를 사용해 체험 교환할까요? (실제 쿠폰 발송 없음)`;
+  document.getElementById('cf-ok-btn').textContent = `${fmt(item.price)}P 교환`;
+  confirmFn = () => {
+    const cur = getNum(KEYS.points, 500);
+    localStorage.setItem(KEYS.points, String(cur - item.price));
+    const locker = getJson(KEYS.locker, []);
+    locker.unshift({ name: item.name, cat: item.cat, price: item.price, time: nowLabel() });
+    localStorage.setItem(KEYS.locker, JSON.stringify(locker.slice(0, 30)));
+    addHistory(`${item.name} 교환`, `-${fmt(item.price)}P`, false);
+    closeModal('confirm-modal');
+    render();
+    toast('쿠폰 보관함에 담겼어요!');
+  };
+  openModal('confirm-modal');
+}
+document.getElementById('cf-ok-btn').addEventListener('click', () => { if (typeof confirmFn === 'function') confirmFn(); });
+
+function openMissionModal(id, title, reward, ms) {
+  const done = getJson(KEYS.doneMissions, []);
+  if (id !== 'ad' && done.includes(id)) { toast('이미 완료한 체험 미션이에요'); return; }
+  pendingMission = { id, title, reward };
+  document.getElementById('ms-title').textContent = title;
+  const fill = document.getElementById('ms-fill');
+  const btn = document.getElementById('ms-done-btn');
+  fill.style.width = '0%';
+  btn.disabled = true;
+  btn.textContent = '미션 진행 중…';
+  openModal('mission-modal');
+  clearInterval(missionTimer);
+  let elapsed = 0;
+  missionTimer = setInterval(() => {
+    elapsed += 100;
+    fill.style.width = Math.min(100, (elapsed / ms) * 100) + '%';
+    if (elapsed >= ms) {
+      clearInterval(missionTimer);
+      btn.disabled = false;
+      btn.textContent = `응모권 +${reward}장 받기`;
+    }
+  }, 100);
+}
+
+function finishMission() {
+  if (!pendingMission) return;
+  closeModal('mission-modal');
+  const { id, title, reward } = pendingMission;
+  if (id !== 'ad') {
+    const done = getJson(KEYS.doneMissions, []);
+    if (!done.includes(id)) done.push(id);
+    localStorage.setItem(KEYS.doneMissions, JSON.stringify(done));
+  }
+  localStorage.setItem(KEYS.tickets, String(getNum(KEYS.tickets, 3) + reward));
+  addHistory(`${title} 완료`, `+${reward}장`, true);
+  pendingMission = null;
+  render();
+  toast(`응모권 +${reward}장 적립!`);
+}
+
+function claimAttendance() {
+  if (localStorage.getItem(KEYS.attDate) === todayKey()) { toast('오늘은 이미 출석했어요'); return; }
+  const prev = getNum(KEYS.streak, 0);
+  const next = prev >= 7 ? 1 : prev + 1;
+  const reward = next === 7 ? 3 : 1;
+  localStorage.setItem(KEYS.streak, String(next));
+  localStorage.setItem(KEYS.attDate, todayKey());
+  localStorage.setItem(KEYS.tickets, String(getNum(KEYS.tickets, 3) + reward));
+  addHistory(`출석 체크 (${next}일차)`, `+${reward}장`, true);
+  render();
+  toast(`출석 완료! 응모권 +${reward}장`);
+}
+
+function resetAll() {
+  Object.values(KEYS).forEach(k => localStorage.removeItem(k));
+  render();
+  toast('처음 상태로 초기화했어요');
+}
+
+function render() {
+  const tickets = getNum(KEYS.tickets, 3);
+  const points = getNum(KEYS.points, 500);
+  const pools = getPools();
+  const entries = getEntries();
+  const econMode = localStorage.getItem(KEYS.econMode) || 'gucci';
+  const doneMissions = getJson(KEYS.doneMissions, []);
+  const streak = getNum(KEYS.streak, 0);
+  const attDone = localStorage.getItem(KEYS.attDate) === todayKey();
+
+  document.getElementById('top-tickets').textContent = tickets;
+  document.getElementById('top-points').textContent = fmt(points);
+  document.getElementById('ow-tickets').textContent = `보유 ${tickets}장`;
+  document.getElementById('conv-tickets').textContent = tickets;
+  document.getElementById('conv-points').textContent = fmt(points);
+
+  // Carousel cards
+  document.getElementById('raffle-carousel').innerHTML = RAFFLES.map(r => {
+    const p = pools[r.id];
+    const e = entries[r.id];
+    const pct = Math.min(100, (p / r.goal) * 100);
+    const odds = e === 0 ? '0%' : `${((e / r.goal) * 100).toFixed(r.goal >= 1000 ? 1 : 0)}%`;
+    return `
+      <div class="hero ${r.cls}">
+        <div class="hero-top-row">
+          <span class="hero-tag">${r.tag}</span>
+          <span class="hero-period">${r.period}</span>
+        </div>
+        <div class="hero-row">
+          <div>
+            <h2 class="hero-headline">${r.title}</h2>
+            <p class="hero-copy">${r.sub}</p>
+          </div>
+          <img class="hero-prize-img" src="${r.img}" alt="">
+        </div>
+        <div class="hero-progress">
+          <div class="hero-prog-row">
+            <span><span class="hero-prog-num">${fmt(p)}</span> / ${fmt(r.goal)}명</span>
+            <span>${p >= r.goal ? '마감!' : `${fmt(r.goal - p)}명 남음`}</span>
+          </div>
+          <div class="hero-track"><div class="hero-fill" style="width:${pct}%"></div></div>
+        </div>
+        <div class="hero-actions">
+          <button class="hero-btn" type="button" onclick="enterRaffle('${r.id}')">🎟️ 1장으로 응모</button>
+          <button class="hero-btn-ghost" type="button" onclick="simulateDraw('${r.id}')">시연</button>
+        </div>
+        <div class="hero-stats">
+          <div class="hero-stat"><div class="hero-stat-label">내 응모</div><div class="hero-stat-val">${e}장</div></div>
+          <div class="hero-stat"><div class="hero-stat-label">당첨 확률</div><div class="hero-stat-val">${odds}</div></div>
+          <div class="hero-stat"><div class="hero-stat-label">보유권</div><div class="hero-stat-val">${tickets}장</div></div>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  // Econ calculator (10원 보수 기준 · 안전 2배 목표)
+  const ECON = {
+    gucci: {
+      rows: [
+        ['목표 안전 매출 (2배 룰)', '800,000원'],
+        ['구찌 카드지갑 상품가', '-400,000원'],
+        ['제세공과금 (22%)', '-88,000원'],
+        ['영상만 필요 횟수 (1회 10원)', '80,000회'],
+        ['추천 조합 (유저 1,000명)', '오퍼월 500건 + 영상 3만 회']
+      ],
+      net: '+312,000원',
+      note: '<b>주간 구찌</b>는 누적 정산금이 <b>80만 원(게이지 100%)</b> 찼을 때 추첨 열리게 세팅하면 적자 위험이 확 줄어요. (잔여 31.2만 원에서 서버·마케팅·포인트 전환비 차감)'
+    },
+    chicken: {
+      rows: [
+        ['목표 안전 매출 (2배 룰)', '50,000원'],
+        ['치킨 + 콜라 세트 상품가', '-25,000원'],
+        ['제세공과금 (5만 원 이하)', '0원'],
+        ['영상만 필요 횟수 (1회 10원)', '5,000회'],
+        ['추천 조합', '오퍼월 30건 + 영상 2,000회']
+      ],
+      net: '+25,000원',
+      note: '<b>일간 치킨</b>은 5만 원 이하라 세금이 0원! 하루 5회씩 보는 유저 <b>약 400명</b>이면 오퍼월 30건 섞어 매일 돌릴 수 있어요.'
+    },
+    starbucks: {
+      rows: [
+        ['목표 안전 매출 (2배 룰)', '60,000원'],
+        ['스타벅스 3만 원권 상품가', '-30,000원'],
+        ['제세공과금 (5만 원 이하)', '0원'],
+        ['영상만 필요 횟수 (1회 10원)', '6,000회'],
+        ['추천 조합', '오퍼월 35건 + 영상 2,500회']
+      ],
+      net: '+30,000원',
+      note: '<b>일간 스벅 3만 원권</b>도 세금 0원! 하루 5회씩 보는 유저 <b>약 500명</b>이면 오퍼월 35건 섞어 매일 목표 달성 가능해요.'
+    },
+    total: {
+      rows: [
+        ['주간 총 목표 매출 (구찌1+일간7일)', '1,570,000원'],
+        ['구찌 + 세금 (주 1회)', '-488,000원'],
+        ['치킨 (2.5만 × 7일)', '-175,000원'],
+        ['스타벅스 (3만 × 7일)', '-210,000원'],
+        ['한 달 환산 잔여 (약 4주)', '약 +2,788,000원']
+      ],
+      net: '+697,000원/주',
+      note: '주 1회 구찌 + 매일 치킨·스벅을 전부 목표 매출로 채워 돌릴 때의 <b>잔여(운영자 몫 + 서버·마케팅·포인트 전환 여유분)</b>예요.'
+    }
+  };
+  const curEcon = ECON[econMode] || ECON.gucci;
+  document.querySelectorAll('#econ-segs .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === (ECON[econMode] ? econMode : 'gucci')));
+  document.getElementById('econ-rows').innerHTML = curEcon.rows.map(([l, v]) => `
+    <div class="econ-row"><span class="lbl">${l}</span><span class="val">${v}</span></div>
+  `).join('') + `<div class="econ-row total"><span class="lbl">남는 돈 (여유분 포함)</span><span class="val pos">${curEcon.net}</span></div>`;
+  document.getElementById('econ-note').innerHTML = curEcon.note;
+
+  // Attendance
+  document.getElementById('att-meta').textContent = `${streak} / 7일`;
+  const stampsEl = document.getElementById('att-stamps');
+  stampsEl.innerHTML = '';
+  for (let i = 1; i <= 7; i++) {
+    const div = document.createElement('div');
+    const isDone = i <= streak;
+    const isNext = !attDone && i === (streak >= 7 ? 1 : streak + 1);
+    div.className = 'stamp' + (isDone ? ' done' : isNext ? ' today' : '');
+    div.innerHTML = `<span class="stamp-day">${i}일</span><span class="stamp-pt">${i === 7 ? '3장' : '1장'}</span>`;
+    stampsEl.appendChild(div);
+  }
+  const attBtn = document.getElementById('att-btn');
+  attBtn.disabled = attDone;
+  attBtn.textContent = attDone ? '오늘 출석 완료!' : `오늘 출석하고 응모권 ${streak === 6 ? 3 : 1}장 받기`;
+
+  // Offerwall
+  document.getElementById('offerwall-list').innerHTML = MISSIONS.map(m => {
+    const isDone = doneMissions.includes(m.id);
+    return `
+      <div class="row">
+        <div class="row-left">
+          <img src="${m.img}" alt="">
+          <div>
+            <div class="row-title">${m.title}<span class="row-tag">${m.badge}</span></div>
+            <div class="row-sub">${m.sub}</div>
+          </div>
+        </div>
+        <button class="pill-btn ${isDone ? 'done' : ''}" type="button" onclick="openMissionModal('${m.id}', '${m.title}', ${m.reward}, ${m.ms})">
+          ${isDone ? '완료' : `+${m.reward}장`}
+        </button>
+      </div>
+    `;
+  }).join('');
+
+  // Shop categories + lively grid
+  document.querySelectorAll('#shop-cats .scat').forEach(b => b.classList.toggle('active', b.dataset.cat === shopCat));
+  const filtered = shopCat === 'all' ? SHOP_ITEMS : SHOP_ITEMS.filter(x => x.catKey === shopCat);
+  document.getElementById('shop-grid').innerHTML = filtered.map(item => {
+    const canBuy = points >= item.price;
+    return `
+      <button type="button" class="shop-item" onclick="askRedeem('${item.id}')">
+        <div class="shop-stage stage-${item.catKey}">
+          <span class="shop-brand-tag">${item.brand}</span>
+          <img src="${item.img}" alt="">
+        </div>
+        <div class="shop-name">${item.name}</div>
+        <div class="shop-price-row">
+          <span class="shop-price">${fmt(item.price)}P</span>
+          <span class="shop-orig">${item.cat}</span>
+        </div>
+        <div class="shop-buy ${canBuy ? 'ready' : ''}">${canBuy ? '바로 교환' : `${fmt(item.price - points)}P 부족`}</div>
+      </button>
+    `;
+  }).join('');
+
+  const locker = getJson(KEYS.locker, []);
+  document.getElementById('locker-list').innerHTML = locker.length === 0
+    ? '<div class="empty">아직 교환한 쿠폰이 없어요. 위에서 응모권을 포인트로 바꿔 써 보세요!</div>'
+    : locker.map(l => `
+      <div class="hist-row">
+        <div>
+          <div class="hist-title">${l.name}</div>
+          <div class="hist-time">${l.cat} · ${l.time} (체험)</div>
+        </div>
+        <div class="hist-amt minus">-${fmt(l.price)}P</div>
+      </div>
+    `).join('');
+
+  const hist = getJson(KEYS.history, []);
+  document.getElementById('history-list').innerHTML = hist.length === 0
+    ? '<div class="empty">아직 기록이 없어요. 구찌·치킨·스타벅스 추첨을 옆으로 넘겨 보세요!</div>'
+    : hist.map(h => `
+      <div class="hist-row">
+        <div>
+          <div class="hist-title">${h.title}</div>
+          <div class="hist-time">${h.time}</div>
+        </div>
+        <div class="hist-amt ${h.isPlus ? 'plus' : 'minus'}">${h.deltaLabel}</div>
+      </div>
+    `).join('');
+}
+
+const savedTab = sessionStorage.getItem('cp4_tab');
+if (savedTab && document.getElementById('view-' + savedTab)) goTab(savedTab);
+render();
+</script>
+</body>
+</html>
