@@ -1,0 +1,1972 @@
+<!doctype html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0E1117">
+<title>지금거기 · 실시간 거리 요청</title>
+<style>
+:root{
+  --ground:#0E1117;
+  --card:#171B24;
+  --fill:#1E2532;
+  --fill-2:#283142;
+  --text:#F2F4F8;
+  --quiet:#9AA4B5;
+  --faint:#6C7689;
+  --amber:#FFC14D;
+  --on-amber:#17130A;
+  --lime:#BDF055;
+  --on-lime:#101603;
+  --blue:#4C9AFF;
+  --violet:#C4B5FF;
+  --red:#FF7A6B;
+  --green:#6EE7A0;
+  --radius-card:22px;
+  --radius-part:14px;
+  --shadow-float:0 12px 34px rgb(0 0 0 / .5);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{color-scheme:dark;background:#0E1117}
+html,body{margin:0;padding:0}
+body{
+  min-height:100dvh;
+  background:
+    radial-gradient(960px 480px at 50% -160px, rgba(48,66,102,.55) 0%, rgba(14,17,23,0) 70%),
+    var(--ground);
+  color:var(--text);
+  font-family:Pretendard,system-ui,-apple-system,sans-serif;
+  font-variant-numeric:tabular-nums;
+  word-break:keep-all;
+  overflow-wrap:break-word;
+  padding-bottom:calc(112px + env(safe-area-inset-bottom));
+  -webkit-font-smoothing:antialiased;
+}
+body.locked{overflow:hidden}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left;transition:transform 120ms ease-out,opacity 120ms ease-out}
+button:active{transform:scale(.97)}
+input{font:inherit}
+h1,h2,h3,p{margin:0}
+[hidden]{display:none !important}
+.glyph{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+
+.wrap{max-width:1060px;margin:0 auto;padding:0 16px}
+@media(min-width:700px){.wrap{padding:0 24px}}
+
+/* Header */
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:18px 0 12px}
+.brand{display:flex;align-items:center;gap:9px;min-width:0}
+.brand-mark{width:27px;height:27px;color:var(--amber);stroke-width:2}
+.brand-name{font-size:19px;font-weight:800;letter-spacing:-.03em;line-height:1.1}
+.brand-sub{font-size:11.5px;color:var(--quiet);font-weight:600;margin-top:2px}
+.wallet-chip{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border-radius:999px;background:var(--card);font-size:13px;font-weight:800;white-space:nowrap;flex-shrink:0}
+.wallet-chip .glyph{width:18px;height:18px;color:var(--amber)}
+.wallet-chip .wc-label{color:var(--quiet);font-weight:600;font-size:12px}
+.wallet-chip .wc-amt{letter-spacing:-.01em}
+
+/* Hood pills */
+.pills-row{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;min-width:0;padding:2px 0;margin:0 0 12px}
+.pills-row::-webkit-scrollbar{display:none}
+.pill{flex:0 0 auto;min-height:44px;padding:0 16px;border-radius:999px;background:var(--fill);color:var(--quiet);font-size:13.5px;font-weight:700;display:inline-flex;align-items:center;white-space:nowrap}
+.pill.active{background:var(--amber);color:var(--on-amber)}
+
+.tab-panel{min-width:0}
+
+/* ---------- TAB 1: 실시간 ---------- */
+.live-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:4px}
+@media(min-width:700px){
+  .live-grid{grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr);gap:22px;align-items:start}
+  .live-left{position:sticky;top:12px;min-width:0}
+}
+.live-left,.live-right{min-width:0}
+.map-card{position:relative;border-radius:var(--radius-card);overflow:hidden;background:#0B1017;aspect-ratio:4/3;isolation:isolate}
+#mapSvg{position:absolute;inset:0}
+#mapSvg svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.map-card::after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;background:radial-gradient(125% 95% at 50% 44%, rgba(0,0,0,0) 52%, rgba(4,7,12,.6) 100%)}
+.map-chip{position:absolute;left:12px;top:12px;z-index:4;display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 11px;border-radius:999px;background:rgba(11,15,22,.72);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:#DCE3EF;font-size:11.5px;font-weight:700;letter-spacing:.01em;max-width:calc(100% - 24px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.map-chip i{width:6px;height:6px;border-radius:50%;background:var(--lime);flex-shrink:0}
+.me-dot{position:absolute;z-index:3;width:14px;height:14px;border-radius:50%;background:var(--blue);transform:translate(-50%,-50%);box-shadow:0 0 0 4px rgba(76,154,255,.22),0 0 16px rgba(76,154,255,.7)}
+.me-dot span{position:absolute;left:18px;top:-3px;font-size:10px;font-weight:800;color:#9CC8FF;white-space:nowrap;text-shadow:0 1px 3px rgba(0,0,0,.9)}
+.pins{position:absolute;inset:0;z-index:5}
+.pin{position:absolute;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;gap:0;padding:5px 4px 2px;border-radius:14px;background:transparent;user-select:none;touch-action:manipulation}
+.pin:active{transform:translate(-50%,-100%) scale(.94)}
+.pin-bubble{position:relative;display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 8px;border-radius:999px;font-size:11.5px;font-weight:800;letter-spacing:-.01em;white-space:nowrap;box-shadow:0 6px 16px rgb(0 0 0 / .45)}
+.pin-dot{width:7px;height:7px;border-radius:50%;background:currentColor;opacity:.9}
+.pin-name{font-size:9.5px;font-weight:700;color:#E8EDF6;text-shadow:0 1px 3px rgba(0,0,0,.95),0 0 8px rgba(0,0,0,.8);white-space:nowrap;max-width:104px;overflow:hidden;text-overflow:ellipsis;line-height:1.3}
+.pin.live .pin-bubble{background:var(--lime);color:var(--on-lime)}
+.pin.live .pin-bubble::before{content:"";position:absolute;inset:0;border-radius:999px;border:2px solid var(--lime);animation:pinPulse 2.4s ease-out infinite}
+.pin.live.mine .pin-bubble{background:#FFFFFF;color:#101603}
+.pin.bounty .pin-bubble{background:var(--amber);color:var(--on-amber)}
+.pin.bounty.review .pin-bubble{background:var(--violet);color:#15112A}
+.pin.new{animation:pinDrop 460ms cubic-bezier(.2,.9,.25,1.15) both}
+.pin.new .pin-bubble::before{content:"";position:absolute;inset:0;border-radius:999px;border:2px solid var(--amber);animation:pinPulse 1.6s ease-out infinite}
+@keyframes pinPulse{0%{transform:scale(1);opacity:.8}70%{transform:scale(1.85);opacity:0}100%{transform:scale(1.85);opacity:0}}
+@keyframes pinDrop{0%{transform:translate(-50%,-170%) scale(.55);opacity:0}100%{transform:translate(-50%,-100%) scale(1);opacity:1}}
+
+.map-tools{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:10px 2px 0}
+.layer-pills{display:flex;gap:6px}
+.layer-pill{min-height:44px;padding:0 14px;border-radius:999px;background:var(--card);color:var(--quiet);font-size:12.5px;font-weight:700;display:inline-flex;align-items:center;gap:6px}
+.layer-pill .dot{width:7px;height:7px;border-radius:50%;background:currentColor}
+.layer-pill#layerLive .dot{background:var(--lime)}
+.layer-pill#layerBounty .dot{background:var(--amber)}
+.layer-pill.active{background:var(--amber);color:var(--on-amber)}
+.layer-pill.active .dot{background:var(--on-amber)}
+.layer-pill b{font-weight:800}
+.map-hint{font-size:11.5px;color:var(--faint);font-weight:600;white-space:nowrap}
+
+.list-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:20px 2px 10px}
+.live-right .list-head:first-child{margin-top:2px}
+.list-head h2{font-size:16.5px;font-weight:800;letter-spacing:-.02em}
+.lh-meta{font-size:12px;color:var(--quiet);font-weight:600;white-space:nowrap;display:inline-flex;align-items:center}
+.link-btn{min-height:44px;padding:0 2px;font-size:12.5px;font-weight:700;color:var(--amber)}
+.stack{display:flex;flex-direction:column;gap:8px;min-width:0}
+.row-card{display:flex;align-items:center;gap:12px;width:100%;min-height:68px;padding:12px 14px;background:var(--card);border-radius:18px;color:var(--text);min-width:0}
+.row-card:active{transform:scale(.985)}
+.row-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.row-title{font-size:14.5px;font-weight:700;letter-spacing:-.01em;line-height:1.35;display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
+.row-sub{font-size:12px;color:var(--quiet);line-height:1.4;display:flex;align-items:center;gap:4px;flex-wrap:wrap;font-weight:600}
+.row-right{flex-shrink:0;display:flex;flex-direction:column;align-items:flex-end;gap:3px}
+.avatar{flex-shrink:0;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:12.5px;font-weight:800;letter-spacing:.02em;color:#0D1017;background:linear-gradient(135deg,var(--ha,#FFC14D),var(--hb,#FF8A3D))}
+.live-card.mine-live{box-shadow:inset 0 0 0 1.5px rgba(189,240,85,.45)}
+.live-pill{display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 9px;border-radius:999px;background:rgba(189,240,85,.13);color:var(--lime);font-size:11.5px;font-weight:800;letter-spacing:.02em;white-space:nowrap}
+.live-pill i{width:6px;height:6px;border-radius:50%;background:var(--lime);animation:blink 1.6s ease-in-out infinite}
+.badge{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:999px;font-size:11px;font-weight:800;white-space:nowrap;letter-spacing:.01em}
+.badge.open{background:rgba(255,193,77,.14);color:var(--amber)}
+.badge.review{background:rgba(196,181,255,.15);color:var(--violet)}
+.badge.paid{background:var(--fill);color:var(--quiet)}
+.badge.mine{background:var(--fill);color:var(--quiet)}
+.amt{font-size:16px;font-weight:800;letter-spacing:-.02em;color:var(--amber);white-space:nowrap}
+.amt-sub{font-size:11px;color:var(--quiet);font-weight:600;white-space:nowrap}
+.empty{padding:22px 16px;background:var(--card);border-radius:18px;text-align:center}
+.empty b{display:block;font-size:13.5px;font-weight:700}
+.empty span{display:block;margin-top:4px;font-size:12px;color:var(--quiet)}
+
+/* ---------- TAB 2: 수고비 ---------- */
+.bounty-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.b-left{display:contents}
+.b-hero{order:1}.b-cta{order:2}.b-feed{order:3}.b-profit{order:4}
+.b-right{min-width:0}
+@media(min-width:700px){
+  .bounty-grid{grid-template-columns:minmax(0,.86fr) minmax(0,1.14fr);align-items:start;gap:22px}
+  .b-left{display:flex;flex-direction:column;gap:12px;min-width:0}
+}
+.card-box{background:var(--card);border-radius:var(--radius-card);padding:18px}
+.wallet-cap{font-size:12.5px;color:var(--quiet);font-weight:600}
+.wallet-big{font-size:36px;font-weight:800;letter-spacing:-.03em;line-height:1.1;margin-top:4px}
+.wallet-sub{font-size:12.5px;color:var(--quiet);margin-top:7px;font-weight:600}
+.wallet-meta{font-size:11.5px;color:var(--faint);margin-top:3px;font-weight:600}
+.fill-box{background:var(--fill);border-radius:var(--radius-part);padding:12px 14px}
+.toggle-row{display:flex;align-items:center;gap:12px}
+.tr-main{flex:1;min-width:0}
+.tr-title{font-size:14px;font-weight:700}
+.tr-sub{font-size:12px;color:var(--quiet);margin-top:2px;line-height:1.4}
+.switch{position:relative;width:56px;height:44px;flex-shrink:0}
+.switch::before{content:"";position:absolute;left:3px;right:3px;top:7px;bottom:7px;border-radius:999px;background:var(--fill-2);transition:background 160ms ease-out}
+.switch::after{content:"";position:absolute;top:10px;left:6px;width:24px;height:24px;border-radius:50%;background:#9AA4B5;transition:transform 160ms ease-out,background 160ms ease-out}
+.switch.on::before{background:var(--lime)}
+.switch.on::after{transform:translateX(20px);background:#101603}
+.btn-primary{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:56px;padding:0 18px;border-radius:18px;background:var(--amber);color:var(--on-amber);font-size:16px;font-weight:800;letter-spacing:-.01em;box-shadow:0 10px 28px rgba(255,193,77,.14);text-align:center}
+.btn-primary:active{transform:scale(.985)}
+.btn-primary.sm{width:auto;min-height:48px;font-size:14.5px;border-radius:15px;padding:0 16px}
+.btn-soft{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:48px;padding:0 16px;border-radius:14px;background:var(--fill);color:var(--text);font-size:14px;font-weight:700}
+.btn-soft.small{min-height:44px;padding:0 14px;font-size:12.5px;border-radius:12px}
+
+.b-feed{display:flex;flex-direction:column}
+.b-feed .list-head:first-child{margin-top:2px}
+.my-card{background:var(--card);border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.my-card.paid{opacity:.86}
+.my-card.slim{padding:14px 16px;gap:6px}
+.mc-top{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.mc-time{margin-left:auto;font-size:11.5px;color:var(--faint);font-weight:600;white-space:nowrap}
+.mc-title{font-size:16.5px;font-weight:800;letter-spacing:-.02em;line-height:1.3;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.mc-sub{font-size:12.5px;color:var(--quiet);line-height:1.45;font-weight:600}
+.mc-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.checks{display:flex;flex-direction:column;gap:9px}
+.check-row{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700;min-width:0}
+.check-row .glyph{width:16px;height:16px;color:var(--green)}
+.check-row>span:first-of-type{min-width:0}
+.ck-val{margin-left:auto;color:var(--quiet);font-weight:600;font-size:11.5px;text-align:right;white-space:nowrap}
+.fee-box{display:flex;flex-direction:column;gap:6px}
+.fee-row{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:12.5px;color:var(--quiet);font-weight:600}
+.fee-row b{color:var(--text);font-weight:800}
+.mc-actions{display:flex;flex-wrap:wrap;gap:8px}
+.mc-actions .btn-primary{flex:1 1 190px;min-height:50px;font-size:15px;border-radius:15px}
+.mc-actions .btn-soft{flex:0 1 auto;min-height:50px}
+
+.profit-title{font-size:15px;font-weight:800}
+.profit-sub{font-size:12px;color:var(--quiet);margin-top:4px;line-height:1.45;font-weight:600}
+.profit-rows{margin-top:14px;display:flex;flex-direction:column;gap:11px}
+.prow{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.pl{font-size:13px;font-weight:700}
+.pe{display:block;font-style:normal;font-size:11.5px;color:var(--quiet);font-weight:600;margin-top:2px}
+.pv{font-size:14px;font-weight:800;white-space:nowrap}
+.profit-total{display:flex;justify-content:space-between;align-items:baseline;margin-top:14px;padding:12px 14px;border-radius:14px;background:var(--fill);font-size:13px;font-weight:700;color:var(--quiet)}
+.profit-total b{font-size:17px;font-weight:800;color:var(--text);letter-spacing:-.02em}
+.profit-stats{margin-top:10px;font-size:11.5px;color:var(--faint);line-height:1.45;font-weight:600}
+
+/* ---------- TAB 3: 항공뷰 ---------- */
+.drone-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:2px 2px 14px}
+.drone-top-text{min-width:0}
+.drone-top h2{font-size:19px;font-weight:800;letter-spacing:-.025em}
+.drone-top p{margin-top:4px;font-size:12.5px;color:var(--quiet);font-weight:600}
+.zone-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+@media(min-width:700px){.zone-grid{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}}
+.zone-card{display:flex;flex-direction:column;width:100%;background:var(--card);border-radius:var(--radius-card);overflow:hidden;text-align:left}
+.zone-card:active{transform:scale(.985)}
+.zone-thumb{position:relative;height:136px;background:#070A10;overflow:hidden}
+.zone-thumb svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.zone-thumb::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(7,10,16,0) 42%,rgba(7,10,16,.78) 100%);pointer-events:none}
+.zone-thumb .traffic{animation:none}
+.zone-live{position:absolute;left:12px;top:12px;z-index:2;display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 9px;border-radius:999px;background:rgba(9,13,20,.72);color:var(--lime);font-size:11px;font-weight:800;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.zone-live i{width:6px;height:6px;border-radius:50%;background:var(--lime);animation:blink 1.6s ease-in-out infinite}
+.zone-alt{position:absolute;right:12px;top:12px;z-index:2;display:inline-flex;align-items:center;height:26px;padding:0 9px;border-radius:999px;background:rgba(9,13,20,.72);color:#E8EDF6;font-size:11px;font-weight:800;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.zone-body{padding:14px 16px 16px;display:flex;flex-direction:column;gap:8px}
+.zone-title{font-size:16px;font-weight:800;letter-spacing:-.02em;line-height:1.3}
+.zone-sub{font-size:12px;color:var(--quiet);font-weight:600}
+.tele-row{display:flex;flex-wrap:wrap;gap:6px}
+.tele{display:inline-flex;align-items:center;height:25px;padding:0 8px;border-radius:8px;background:var(--fill);font-size:11.5px;font-weight:700;color:#C9D1DF;white-space:nowrap}
+.tele.fly{color:var(--lime);background:rgba(189,240,85,.12)}
+.drone-note{display:flex;align-items:flex-start;gap:6px;margin:14px 4px 0;font-size:11.5px;color:var(--faint);font-weight:600;line-height:1.5}
+.drone-note .glyph{width:15px;height:15px;margin-top:1px}
+
+/* Footer */
+.foot{padding:28px 4px 8px;display:flex;flex-direction:column;align-items:flex-start;gap:10px}
+.foot-note{font-size:11.5px;line-height:1.6;color:var(--faint);max-width:720px;font-weight:600}
+.foot-link{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border-radius:999px;background:var(--card);color:var(--text);font-size:12.5px;font-weight:700;text-decoration:none}
+.foot-link .glyph{width:16px;height:16px;color:var(--amber)}
+
+/* Dock */
+.dock{position:fixed;left:50%;bottom:calc(10px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:40;width:min(440px,calc(100% - 24px));display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:6px;border-radius:26px;background:rgba(23,27,36,.9);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);box-shadow:0 12px 36px rgb(0 0 0 / .55)}
+.dock button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:52px;border-radius:20px;color:var(--quiet);font-size:13px;font-weight:700;letter-spacing:-.01em;white-space:nowrap}
+.dock button .glyph{width:19px;height:19px}
+.dock button.active{background:var(--fill-2);color:var(--text)}
+.dock button.active .glyph{color:var(--amber)}
+
+/* Toast */
+.toast{position:fixed;left:50%;bottom:calc(94px + env(safe-area-inset-bottom));transform:translate(-50%,10px);z-index:95;max-width:calc(100% - 40px);padding:12px 16px;border-radius:16px;background:#2B3445;color:#FFFFFF;font-size:13px;font-weight:600;line-height:1.4;box-shadow:0 12px 32px rgb(0 0 0 / .5);opacity:0;pointer-events:none;transition:opacity 180ms ease-out,transform 180ms ease-out;text-align:center}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* Sheets */
+.sheet-scrim{position:fixed;inset:0;z-index:50;background:rgba(4,6,10,.64);animation:fadeIn 160ms ease-out both}
+.sheet{position:fixed;left:50%;bottom:0;z-index:51;width:100%;max-width:560px;max-height:88dvh;overflow-y:auto;overscroll-behavior:contain;background:var(--card);border-radius:26px 26px 0 0;padding:10px 18px calc(20px + env(safe-area-inset-bottom));animation:sheetIn 200ms ease-out both}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes sheetIn{from{opacity:.4;transform:translate(-50%,28px)}to{opacity:1;transform:translate(-50%,0)}}
+@media(min-width:700px){.sheet{bottom:20px;border-radius:26px;padding-bottom:22px;max-height:84dvh}}
+.sheet-grab{width:38px;height:4px;border-radius:999px;background:#3A4354;margin:2px auto 12px}
+.sheet-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:14px}
+.kicker{font-size:12px;font-weight:700;color:var(--amber);letter-spacing:.01em}
+.sheet-title{margin-top:4px;font-size:21px;font-weight:800;letter-spacing:-.025em;line-height:1.25;text-wrap:balance}
+.icon-btn{width:44px;height:44px;display:grid;place-items:center;border-radius:50%;background:var(--fill);color:var(--text);flex-shrink:0}
+.icon-btn .glyph{width:20px;height:20px}
+.block-label{font-size:12.5px;font-weight:700;color:var(--quiet);margin:16px 2px 8px}
+.block-label small{font-weight:600;color:var(--faint);font-size:11.5px}
+.field{width:100%;min-height:52px;border-radius:14px;background:var(--fill);border:0;padding:0 14px;color:var(--text);font-size:15px;font-weight:600;outline:none}
+.field:focus{box-shadow:0 0 0 2px var(--amber)}
+.field::placeholder{color:var(--faint);font-weight:500}
+.chips{display:flex;flex-wrap:wrap;gap:7px}
+.chip{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 14px;border-radius:999px;background:var(--fill);color:#C9D1DF;font-size:13px;font-weight:700;text-align:center}
+.chip.on{background:var(--amber);color:var(--on-amber)}
+.bounty-pills{display:flex;gap:6px;flex-wrap:wrap}
+.bp{flex:1 1 auto;min-height:48px;padding:0 10px;border-radius:14px;background:var(--fill);color:#C9D1DF;font-size:13.5px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;letter-spacing:-.01em}
+.bp.on{background:var(--amber);color:var(--on-amber)}
+.preview{background:var(--fill);border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.pv-main{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.pv-main .lab{font-size:12.5px;color:var(--quiet);font-weight:600}
+.pv-main .val{font-size:23px;font-weight:800;letter-spacing:-.02em}
+.pv-row{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:13px}
+.pv-row .k{color:var(--quiet);font-weight:600}
+.pv-row .v{font-weight:700;white-space:nowrap}
+.pv-row .v.payout{color:var(--lime)}
+.form-err{font-size:12.5px;color:var(--red);font-weight:700;margin-top:10px;line-height:1.4}
+.sheet-note{font-size:11.5px;color:var(--faint);line-height:1.55;margin-top:10px;font-weight:600}
+.file-drop{display:flex;align-items:center;gap:8px;min-height:52px;padding:0 14px;border-radius:14px;background:var(--fill);color:#C9D1DF;font-size:13.5px;font-weight:700;cursor:pointer}
+.file-drop .glyph{width:18px;height:18px;color:var(--amber)}
+.file-drop.has{color:var(--text)}
+.file-drop span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* Viewer */
+.viewer{position:fixed;inset:0;z-index:60;background:#070A0F;display:flex;flex-direction:column;overflow:hidden;animation:fadeIn 160ms ease-out both}
+.v-ad{flex:1;min-height:0;display:flex;flex-direction:column;gap:12px;padding:calc(12px + env(safe-area-inset-top)) 16px calc(14px + env(safe-area-inset-bottom));max-width:720px;width:100%;margin:0 auto}
+.v-ad-top{display:flex;align-items:center;gap:8px}
+.v-ad-top .icon-btn{background:rgba(255,255,255,.08);color:#fff}
+.ad-pill{display:inline-flex;align-items:center;justify-content:center;height:24px;min-width:34px;padding:0 8px;border-radius:7px;background:var(--amber);color:var(--on-amber);font-size:11px;font-weight:800;letter-spacing:.04em;flex-shrink:0}
+.ad-pill.sm{height:22px;min-width:30px;font-size:10.5px;border-radius:6px}
+.v-ad-cap{font-size:12px;color:var(--quiet);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.skip-btn{margin-left:auto;min-height:44px;padding:0 16px;border-radius:999px;background:var(--fill);color:var(--quiet);font-size:13px;font-weight:800;white-space:nowrap;flex-shrink:0}
+.skip-btn.ready{background:var(--amber);color:var(--on-amber)}
+.skip-btn.ready:active{transform:scale(.96)}
+.ad-creative{flex:1;min-height:0;border-radius:26px;position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;padding:24px 22px;background:linear-gradient(160deg,var(--ad-a,#3A1B4D),var(--ad-b,#B0316B))}
+.ad-creative::before{content:"";position:absolute;width:280px;height:280px;border-radius:50%;right:-70px;top:-90px;background:rgba(255,255,255,.14)}
+.ad-creative::after{content:"";position:absolute;width:200px;height:200px;border-radius:50%;left:-60px;top:28%;background:rgba(0,0,0,.18)}
+.ad-brand{position:relative;z-index:1;display:inline-flex;align-items:center;align-self:flex-start;height:30px;padding:0 11px;border-radius:999px;background:rgba(0,0,0,.28);color:#fff;font-size:12px;font-weight:800}
+.ad-headline{position:relative;z-index:1;margin-top:14px;font-size:29px;line-height:1.2;font-weight:800;letter-spacing:-.03em;color:#fff;text-wrap:balance}
+.ad-sub{position:relative;z-index:1;margin-top:10px;font-size:14px;color:rgba(255,255,255,.84);line-height:1.45;font-weight:500}
+.ad-cta{position:relative;z-index:1;margin-top:18px;align-self:flex-start;display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 18px;border-radius:14px;background:#fff;color:#111318;font-size:14.5px;font-weight:800}
+.v-ad-foot{font-size:11.5px;color:var(--faint);text-align:center;font-weight:600}
+
+.v-stream{flex:1;min-height:0;display:flex;flex-direction:column}
+@media(min-width:760px){.v-stream{max-width:880px;width:100%;margin:0 auto}}
+.player{position:relative;flex:1 1 auto;min-height:190px;background:#05070B;overflow:hidden}
+.scene{position:absolute;inset:0}
+.scene svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.scene::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(125% 100% at 50% 50%, rgba(0,0,0,0) 52%, rgba(0,0,0,.62) 100%)}
+.p-top{position:absolute;left:0;right:0;top:0;z-index:6;display:flex;align-items:center;gap:7px;padding:calc(10px + env(safe-area-inset-top)) 12px 12px;background:linear-gradient(180deg,rgba(4,6,10,.72),rgba(4,6,10,0))}
+.p-top .icon-btn{background:rgba(15,19,27,.65);color:#fff;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.live-badge{display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 10px;border-radius:999px;background:#FF3B4E;color:#fff;font-size:11.5px;font-weight:800;letter-spacing:.05em}
+.live-badge i{width:6px;height:6px;border-radius:50%;background:#fff;animation:blink 1.4s ease-in-out infinite}
+.p-viewers{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 9px;border-radius:999px;background:rgba(15,19,27,.6);color:#fff;font-size:12px;font-weight:700;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.p-viewers .glyph{width:15px;height:15px}
+.p-spacer{flex:1}
+.p-mode{height:28px;display:inline-flex;align-items:center;padding:0 10px;border-radius:999px;background:rgba(15,19,27,.6);color:#E8EDF6;font-size:11.5px;font-weight:700;white-space:nowrap;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.watermark{position:absolute;left:14px;bottom:12px;z-index:6;color:#fff;font-size:11.5px;font-weight:700;line-height:1.55;text-shadow:0 1px 4px rgba(0,0,0,.95),0 0 10px rgba(0,0,0,.7);letter-spacing:.01em}
+.wm-line{display:flex;align-items:center;gap:5px;white-space:nowrap}
+.wm-dot{width:6px;height:6px;border-radius:50%;background:var(--lime);flex-shrink:0}
+.wm-sub{color:rgba(255,255,255,.76);font-weight:600;padding-left:11px}
+.hud{position:absolute;inset:0;z-index:5;pointer-events:none}
+.hud-cross{position:absolute;left:50%;top:50%;width:66px;height:66px;transform:translate(-50%,-50%);border-radius:50%;border:1.5px solid rgba(255,255,255,.42)}
+.hud-cross::before,.hud-cross::after{content:"";position:absolute;background:rgba(255,255,255,.42)}
+.hud-cross::before{left:50%;top:-14px;bottom:-14px;width:1.5px;transform:translateX(-50%)}
+.hud-cross::after{top:50%;left:-14px;right:-14px;height:1.5px;transform:translateY(-50%)}
+.hud-ladder{position:absolute;right:12px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:15px;align-items:flex-end;color:rgba(255,255,255,.66);font-size:10.5px;font-weight:700;letter-spacing:.02em;text-shadow:0 1px 3px rgba(0,0,0,.8)}
+.hud-ladder span{display:flex;align-items:center;gap:6px}
+.hud-ladder span::after{content:"";width:12px;height:1.5px;background:rgba(255,255,255,.5)}
+.hud-ladder .now{color:var(--lime)}
+.hud-ladder .now::after{background:var(--lime);width:22px}
+
+.v-info{flex:0 0 auto;padding:13px 16px 10px;display:flex;flex-direction:column;gap:9px;background:#0A0D13}
+.v-title{font-size:17.5px;font-weight:800;letter-spacing:-.02em;line-height:1.25}
+.v-sub{font-size:12.5px;color:var(--quiet);font-weight:600;margin-top:3px}
+.v-chips{display:flex;gap:6px;flex-wrap:wrap}
+.v-chip{display:inline-flex;align-items:center;height:26px;padding:0 9px;border-radius:8px;background:var(--fill);color:#C9D1DF;font-size:11.5px;font-weight:700;white-space:nowrap}
+.v-actions{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+.tip-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:46px;padding:0 16px;border-radius:14px;background:var(--amber);color:var(--on-amber);font-size:14px;font-weight:800;white-space:nowrap}
+.react-btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 14px;border-radius:14px;background:var(--fill);color:#C9D1DF;font-size:13px;font-weight:700;white-space:nowrap}
+.react-btn.on{background:var(--fill-2);color:#fff}
+.banner-ad{flex:0 0 auto;display:flex;align-items:center;gap:10px;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:#11151E;min-height:64px;cursor:pointer}
+@media(min-width:760px){.banner-ad{max-width:880px;width:100%;margin:0 auto}}
+.ba-text{flex:1;min-width:0}
+.ba-main{font-size:13px;font-weight:800;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ba-sub{font-size:10.5px;color:var(--faint);font-weight:600;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ba-cta{flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;height:36px;padding:0 12px;border-radius:10px;background:var(--amber);color:var(--on-amber);font-size:12.5px;font-weight:800}
+
+/* Scene motion */
+.car{animation:carPass 7s linear infinite}
+.car.c2{animation-duration:9.5s;animation-delay:-3.2s}
+.car.c3{animation-duration:11.5s;animation-delay:-6.5s}
+.car.rev{animation-direction:reverse}
+@keyframes carPass{from{transform:translateX(-150px)}to{transform:translateX(470px)}}
+.hum{animation:sway 2.8s ease-in-out infinite alternate}
+@keyframes sway{from{transform:rotate(-1.5deg)}to{transform:rotate(1.5deg)}}
+.traffic{animation:trafficMove 5.5s linear infinite}
+.traffic.t-alt{animation-duration:7.5s;animation-direction:reverse}
+@keyframes trafficMove{to{stroke-dashoffset:-170}}
+.shimmer{animation:shim 4.5s ease-in-out infinite alternate}
+@keyframes shim{from{opacity:.25}to{opacity:.7}}
+.blink{animation:blink 1.5s ease-in-out infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
+
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important}
+}
+</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true">
+  <symbol id="glyph-map-pin" viewBox="0 0 24 24"><path d="M12 21s7-5.4 7-11a7 7 0 1 0-14 0c0 5.6 7 11 7 11Z"/><circle cx="12" cy="10" r="2.6"/></symbol>
+  <symbol id="glyph-wallet" viewBox="0 0 24 24"><rect x="3.5" y="6" width="17" height="13" rx="3"/><path d="M3.5 10h17"/><path d="M15.5 14.5h2.2"/></symbol>
+  <symbol id="glyph-drone" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.2"/><path d="M7.1 7.1l3.1 3.1M16.9 7.1l-3.1 3.1M7.1 16.9l3.1-3.1M16.9 16.9l-3.1-3.1"/><circle cx="5" cy="5" r="2.2"/><circle cx="19" cy="5" r="2.2"/><circle cx="5" cy="19" r="2.2"/><circle cx="19" cy="19" r="2.2"/></symbol>
+  <symbol id="glyph-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="glyph-check" viewBox="0 0 24 24"><path d="m5 12.5 4.6 4.5L19 7.5"/></symbol>
+  <symbol id="glyph-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="glyph-chevron-down" viewBox="0 0 24 24"><path d="m5.5 9.5 6.5 6.5 6.5-6.5"/></symbol>
+  <symbol id="glyph-chevron-right" viewBox="0 0 24 24"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></symbol>
+  <symbol id="glyph-arrow-right" viewBox="0 0 24 24"><path d="M4.5 12h15M13.5 6l6 6-6 6"/></symbol>
+  <symbol id="glyph-eye" viewBox="0 0 24 24"><path d="M2.5 12s3.6-6.5 9.5-6.5S21.5 12 21.5 12s-3.6 6.5-9.5 6.5S2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.8"/></symbol>
+  <symbol id="glyph-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5"/><circle cx="12" cy="7.8" r=".7" fill="currentColor"/></symbol>
+  <symbol id="glyph-camera" viewBox="0 0 24 24"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.2l1-1.6h6.6l1 1.6h1.2A2.5 2.5 0 0 1 20 8.5v9A2.5 2.5 0 0 1 17.5 20h-11A2.5 2.5 0 0 1 4 17.5Z"/><circle cx="12" cy="13" r="3.2"/></symbol>
+  <symbol id="glyph-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="9.5" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></symbol>
+  <symbol id="glyph-trending-up" viewBox="0 0 24 24"><path d="M4 16.5 9.5 11l3.5 3.5L20 7.5"/><path d="M15 7.5h5v5"/></symbol>
+  <symbol id="glyph-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+</svg>
+
+<div class="app">
+  <div class="wrap">
+    <header class="top">
+      <div class="brand">
+        <svg class="glyph brand-mark" aria-hidden="true"><use href="#glyph-map-pin"></use></svg>
+        <div>
+          <div class="brand-name">지금거기</div>
+          <div class="brand-sub">실시간 거리 요청 · 수고비 부탁</div>
+        </div>
+      </div>
+      <button class="wallet-chip" data-tab="bounty" aria-label="수익 지갑 보기">
+        <svg class="glyph" aria-hidden="true"><use href="#glyph-wallet"></use></svg>
+        <span class="wc-label">수익</span>
+        <span class="wc-amt" id="hdrWallet">₩6,800</span>
+      </button>
+    </header>
+  </div>
+
+  <main class="wrap">
+    <!-- TAB 1: 실시간 -->
+    <section id="tab-live" class="tab-panel" aria-label="실시간">
+      <div class="live-grid">
+        <div class="live-left">
+          <div class="pills-row" data-pills></div>
+          <div class="map-card">
+            <div id="mapSvg"></div>
+            <span class="map-chip" id="mapChip"></span>
+            <div class="me-dot" id="mapMe"><span>내 위치</span></div>
+            <div class="pins" id="mapPins"></div>
+          </div>
+          <div class="map-tools">
+            <div class="layer-pills">
+              <button class="layer-pill" id="layerLive" data-layer="live"><span class="dot"></span>라이브 <b id="layerLiveCount">0</b></button>
+              <button class="layer-pill" id="layerBounty" data-layer="bounty"><span class="dot"></span>수고비 <b id="layerBountyCount">0</b></button>
+            </div>
+            <span class="map-hint">핀을 누르면 바로 열려요</span>
+          </div>
+        </div>
+        <div class="live-right">
+          <div class="list-head"><h2>지금 라이브 중</h2><span class="lh-meta" id="liveCount"></span></div>
+          <div class="stack" id="liveList"></div>
+          <div class="list-head"><h2>이 동네 수고비 요청</h2><span class="lh-meta"><button class="link-btn" data-tab="bounty">수고비 탭 열기 →</button></span></div>
+          <div class="stack" id="bountyPreview"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: 수고비 -->
+    <section id="tab-bounty" class="tab-panel" aria-label="수고비" hidden>
+      <div class="pills-row" data-pills></div>
+      <div class="bounty-grid">
+      <div class="b-left">
+<div class="b-hero card-box">
+          <div class="wallet-cap">수익 지갑</div>
+          <div class="wallet-big" id="walletBig">₩6,800</div>
+          <div class="wallet-sub" id="walletSub"></div>
+          <div class="wallet-meta" id="walletMeta"></div>
+          <div class="fill-box" style="margin-top:14px">
+            <div class="toggle-row">
+              <div class="tr-main">
+                <div class="tr-title">내 위치 실시간 공개 중</div>
+                <div class="tr-sub">켜면 '실시간' 지도에 내 LIVE 핀이 떠요</div>
+              </div>
+              <button class="switch" id="shooterSwitch" data-act="toggle-shooter" role="switch" aria-checked="false" aria-label="내 위치 실시간 공개"></button>
+            </div>
+          </div>
+        </div>
+        <button class="btn-primary b-cta" data-act="compose">
+          <svg class="glyph" aria-hidden="true"><use href="#glyph-plus"></use></svg>수고비 걸고 촬영 요청하기
+        </button>
+        <div class="b-profit card-box">
+          <div class="profit-title">3중 수익 구조</div>
+          <div class="profit-sub">요청 1건 + 시청 100회 기준 · 프로토타입 예시 단가</div>
+          <div class="profit-rows">
+            <div class="prow"><div><span class="pl">플랫폼 수수료 15%</span><em class="pe">요청 ₩2,000당</em></div><span class="pv">₩300</span></div>
+            <div class="prow"><div><span class="pl">프리롤 광고</span><em class="pe">노출 100회 × ₩40</em></div><span class="pv">₩4,000</span></div>
+            <div class="prow"><div><span class="pl">하단 배너 광고</span><em class="pe">노출 100회 × ₩3</em></div><span class="pv">₩300</span></div>
+          </div>
+          <div class="profit-total"><span>3중 합계</span><b>₩4,600</b></div>
+          <div class="profit-stats" id="adStats"></div>
+        </div>      </div>
+      <div class="b-right">
+<div class="b-feed">
+          <div class="list-head"><h2>모집 중인 요청 · 촬영자 역할</h2><span class="lh-meta" id="openMeta"></span></div>
+          <div class="stack" id="openList"></div>
+          <div class="list-head"><h2>내 요청 · 확인 / 정산</h2><span class="lh-meta" id="myReqMeta"></span></div>
+          <div class="stack" id="myReqList"></div>
+          <div id="myShotSection">
+            <div class="list-head"><h2>내가 찍어준 요청</h2><span class="lh-meta" id="myShotMeta"></span></div>
+            <div class="stack" id="myShotList"></div>
+          </div>
+        </div>
+              </div>
+    </div>
+    </section>
+
+    <!-- TAB 3: 항공뷰 -->
+    <section id="tab-drone" class="tab-panel" aria-label="항공뷰" hidden>
+      <div class="drone-top">
+        <div class="drone-top-text">
+          <h2>드론 항공뷰</h2>
+          <p>드론이 비추는 상공 야경 · 실시간 비행 텔레메트리</p>
+        </div>
+        <button class="btn-primary sm" data-act="compose-drone">
+          <svg class="glyph" aria-hidden="true"><use href="#glyph-plus"></use></svg>드론 항공 촬영 요청
+        </button>
+      </div>
+      <div class="zone-grid" id="zoneGrid"></div>
+      <p class="drone-note"><svg class="glyph" aria-hidden="true"><use href="#glyph-info"></use></svg><span>도심·야간 드론 촬영은 비행승인/촬영허가 구역 확인 필요</span></p>
+      <div id="myDroneSection" hidden>
+        <div class="list-head"><h2>내 항공 요청</h2><span class="lh-meta" id="myDroneMeta"></span></div>
+        <div class="stack" id="myDroneList"></div>
+      </div>
+    </section>
+
+    <footer class="foot">
+      <p class="foot-note">프로토타입 시뮬레이션이에요 · 실제 서비스로 전환하면 Firebase로 실시간 영상·위치를 주고받고, 토스페이먼츠/PG 에스크로로 수고비를 결제·정산하며, 광고 네트워크(프리롤·배너)를 붙여요.</p>
+      <a class="foot-link" href="prompt:지금거기 앱에 다른 동네 라이브랑 항공뷰도 추가해 줘."><svg class="glyph" aria-hidden="true"><use href="#glyph-arrow-right"></use></svg>원하는 동네·기능 말로 추가 요청하기</a>
+    </footer>
+  </main>
+</div>
+
+<nav class="dock" aria-label="메뉴">
+  <button data-tab="live" class="active" aria-current="page"><svg class="glyph" aria-hidden="true"><use href="#glyph-map-pin"></use></svg>실시간</button>
+  <button data-tab="bounty"><svg class="glyph" aria-hidden="true"><use href="#glyph-wallet"></use></svg>수고비</button>
+  <button data-tab="drone"><svg class="glyph" aria-hidden="true"><use href="#glyph-drone"></use></svg>항공뷰</button>
+</nav>
+
+<div id="sheetRoot"></div>
+<div id="viewerRoot"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+(() => {
+'use strict';
+
+/* ============================================================
+   기본 상수 & 유틸
+   ============================================================ */
+const FEE_RATE = 0.15;
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const money = n => '₩' + Math.round(Number(n) || 0).toLocaleString('ko-KR');
+const feeOf = b => Math.round(b * FEE_RATE);
+const payoutOf = b => b - feeOf(b);
+
+const store = {
+  get(key, def = null) { try { const v = localStorage.getItem(key); return v === null ? def : v; } catch (e) { return def; } },
+  set(key, val) { try { localStorage.setItem(key, String(val)); } catch (e) {} },
+  del(key) { try { localStorage.removeItem(key); } catch (e) {} },
+};
+const sess = {
+  get(k, d) { try { const v = sessionStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } },
+  set(k, v) { try { sessionStorage.setItem(k, v); } catch (e) {} },
+};
+const pad2 = n => String(n).padStart(2, '0');
+function timeAgo(ts) {
+  const d = Date.now() - ts;
+  if (d < 60000) return '방금 전';
+  const m = Math.floor(d / 60000);
+  if (m < 60) return m + '분 전';
+  const h = Math.floor(m / 60);
+  if (h < 24) return h + '시간 전';
+  if (h < 48) return '어제';
+  return Math.floor(h / 24) + '일 전';
+}
+function clockHM(ts) { const d = new Date(ts); return pad2(d.getHours()) + ':' + pad2(d.getMinutes()); }
+function fullClock(d) { return d.getFullYear() + '.' + pad2(d.getMonth() + 1) + '.' + pad2(d.getDate()) + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + ':' + pad2(d.getSeconds()); }
+function rng32(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+let toastTimer = null;
+function toast(msg) {
+  const el = $('#toast'); if (!el) return;
+  el.textContent = msg; el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2800);
+}
+
+/* ============================================================
+   데이터
+   ============================================================ */
+const HUES = {
+  pink:   { a: '#FF4D9D', b: '#8B5CF6', sky0: '#0B0A14', sky1: '#24112E', win: '#FFD98A' },
+  amber:  { a: '#FFB547', b: '#FF6A3D', sky0: '#0D0B09', sky1: '#27160C', win: '#FFE1A6' },
+  blue:   { a: '#4DA3FF', b: '#3B5BFF', sky0: '#080D16', sky1: '#102040', win: '#FFE2A8' },
+  violet: { a: '#B794F6', b: '#F472B6', sky0: '#0B0A16', sky1: '#1F143A', win: '#FFE0B0' },
+  teal:   { a: '#2DD4BF', b: '#4DA3FF', sky0: '#07100F', sky1: '#0E2729', win: '#FFE2A8' },
+  lime:   { a: '#BDF055', b: '#7BD37A', sky0: '#0A0E08', sky1: '#17250F', win: '#FFE9B0' },
+};
+
+const GPS = {
+  guwol:    { lat: '37.4419°N', lng: '126.7015°E' },
+  hongdae:  { lat: '37.5535°N', lng: '126.9228°E' },
+  gangnam:  { lat: '37.4979°N', lng: '127.0276°E' },
+  haeundae: { lat: '35.1587°N', lng: '129.1604°E' },
+};
+
+const HOODS = {
+  guwol: {
+    id: 'guwol', pill: '인천 구월동', name: '인천 구월동', short: '구월동', area: '로데오거리 일대',
+    composerDefault: '인천 구월동 로데오거리 입구', droneDefault: '인천 구월동 로데오거리 상공',
+    center: { x: 250, y: 196 },
+    places: [
+      { name: '구월동 로데오거리 입구', short: '로데오 입구', x: 196, y: 168 },
+      { name: '구월동 로데오광장', short: '로데오광장', x: 224, y: 138 },
+      { name: '구월동 먹자골목', short: '먹자골목', x: 118, y: 118 },
+      { name: '예술회관역 6번 출구', short: '예술회관역', x: 148, y: 238 },
+      { name: '인천시청역 3번 출구', short: '시청역', x: 336, y: 84 },
+      { name: '구월체육공원', short: '체육공원', x: 68, y: 52 },
+    ],
+  },
+  hongdae: {
+    id: 'hongdae', pill: '홍대입구', name: '서울 홍대입구', short: '홍대', area: '걷고싶은거리·연남',
+    composerDefault: '서울 홍대 걷고싶은거리', droneDefault: '홍대입구 사거리 상공',
+    center: { x: 130, y: 180 },
+    places: [
+      { name: '홍대 걷고싶은거리', short: '걷고싶은거리', x: 215, y: 142 },
+      { name: '홍대입구역 9번 출구', short: '홍대입구역', x: 102, y: 226 },
+      { name: '경의선숲길', short: '경의선숲길', x: 282, y: 122 },
+      { name: '상수동 카페거리', short: '상수 카페거리', x: 330, y: 246 },
+      { name: '연남동 동진시장', short: '연남동', x: 60, y: 70 },
+    ],
+  },
+  gangnam: {
+    id: 'gangnam', pill: '강남역', name: '서울 강남역', short: '강남', area: '강남대로·테헤란로',
+    composerDefault: '서울 강남역 11번 출구', droneDefault: '강남역 교차로 상공',
+    center: { x: 246, y: 208 },
+    places: [
+      { name: '강남역 11번 출구', short: '강남역 11번', x: 198, y: 182 },
+      { name: '강남대로 클럽 입구', short: '클럽 입구', x: 176, y: 248 },
+      { name: '신논현역 4번 출구', short: '신논현역', x: 300, y: 160 },
+      { name: '테헤란로 삼성역 방면', short: '테헤란로', x: 356, y: 108 },
+    ],
+  },
+  haeundae: {
+    id: 'haeundae', pill: '해운대', name: '부산 해운대', short: '해운대', area: '해수욕장·달맞이길',
+    composerDefault: '부산 해운대 해수욕장 입구', droneDefault: '해운대 해변·마린시티 상공',
+    center: { x: 172, y: 122 },
+    places: [
+      { name: '해운대 해수욕장 입구', short: '해수욕장 입구', x: 216, y: 208 },
+      { name: '해운대시장 먹자골목', short: '해운대시장', x: 126, y: 172 },
+      { name: '달맞이길 카페거리', short: '달맞이길', x: 70, y: 108 },
+      { name: '미포항 산책로', short: '미포항', x: 256, y: 254 },
+    ],
+  },
+};
+const HOOD_LIST = Object.values(HOODS);
+
+const MAPS = {
+  guwol: {
+    seed: 11, angle: -13, cw: 62, ch: 54, gap: 9,
+    park: { x: 14, y: 44, w: 88, h: 54, rx: 12, label: '구월체육공원', lx: 58, ly: 75 },
+    roads: [
+      { d: 'M -24 272 L 426 158', w: 17, dash: true, label: '구월남로', lx: 352, ly: 178, rot: -14.2 },
+      { d: 'M 302 -20 L 346 320', w: 10, dash: false, label: '예술로', lx: 331, ly: 252, rot: 82 },
+    ],
+    plazas: [{ x: 224, y: 138, r: 16 }],
+    stations: [{ x: 148, y: 238 }, { x: 336, y: 84 }],
+    labels: [
+      { x: 300, y: 224, text: '구월동', size: 10.5, weight: 800, fill: '#526079' },
+    ],
+  },
+  hongdae: {
+    seed: 23, angle: 5, cw: 60, ch: 52, gap: 9,
+    extra: '<path d="M 14 282 L 392 58" stroke="#143024" stroke-width="18" stroke-linecap="round" fill="none"/><path d="M 14 282 L 392 58" stroke="#224D3A" stroke-width="2" stroke-dasharray="3 8" fill="none" opacity=".8"/>',
+    roads: [
+      { d: 'M -24 118 L 426 164', w: 16, dash: true, label: '어울마당로', lx: 300, ly: 160, rot: 5.9 },
+      { d: 'M 56 -20 L 146 320', w: 10, dash: false },
+    ],
+    stations: [{ x: 102, y: 226 }],
+    labels: [
+      { x: 138, y: 222, text: '경의선숲길', size: 9, weight: 700, fill: '#6FA98A', rot: -30.7 },
+      { x: 50, y: 100, text: '연남동', size: 9.5, weight: 700, fill: '#75849B' },
+      { x: 350, y: 282, text: '상수동', size: 9.5, weight: 700, fill: '#75849B' },
+    ],
+  },
+  gangnam: {
+    seed: 31, angle: -3, cw: 60, ch: 54, gap: 9,
+    roads: [
+      { d: 'M 192 -24 L 210 324', w: 18, dash: true, label: '강남대로', lx: 224, ly: 76, rot: 87 },
+      { d: 'M -24 158 L 426 140', w: 18, dash: true, label: '테헤란로', lx: 92, ly: 158, rot: -2.4 },
+      { d: 'M 300 -20 L 268 320', w: 10, dash: false },
+    ],
+    stations: [{ x: 200, y: 168 }, { x: 300, y: 148 }],
+    labels: [
+      { x: 96, y: 274, text: '클럽거리', size: 9.5, weight: 700, fill: '#75849B' },
+    ],
+  },
+  haeundae: {
+    seed: 41, angle: 15, cw: 60, ch: 52, gap: 9,
+    water: '<path d="M 276 0 L 400 0 L 400 300 L 308 300 C 268 236 300 110 276 0 Z" fill="#0C2235"/><path d="M 276 0 C 300 110 268 236 308 300" fill="none" stroke="#2A2B21" stroke-width="13" stroke-linecap="round"/><path d="M 330 40 q 10 -7 20 0 t 20 0" stroke="#2C5B79" stroke-width="1.6" fill="none" opacity=".65"/><path d="M 318 120 q 10 -7 20 0 t 20 0" stroke="#2C5B79" stroke-width="1.6" fill="none" opacity=".55"/><path d="M 336 200 q 10 -7 20 0 t 20 0" stroke="#2C5B79" stroke-width="1.6" fill="none" opacity=".5"/><text x="304" y="150" transform="rotate(-82 304 150)" text-anchor="middle" font-size="9.5" font-weight="700" fill="#7FB3D0" letter-spacing="1.5">해운대 해수욕장</text>',
+    roads: [
+      { d: 'M -24 52 L 252 130', w: 16, dash: true, label: '해운대 해변로', lx: 160, ly: 100, rot: 15.8 },
+      { d: 'M 96 -20 L 196 320', w: 10, dash: false },
+    ],
+    labels: [],
+  },
+};
+
+const STREAMS = [
+  { id: 'live-gu-1', hood: 'guwol', place: '구월동 로데오거리 입구', handle: '@minsu', viewers: 14, dist: 120, badge: '인파 확인 중', x: 196, y: 168, scene: 'street', hue: 'pink' },
+  { id: 'live-gu-2', hood: 'guwol', place: '구월동 먹자골목 포차 앞', handle: '@sohee', viewers: 8, dist: 240, badge: '웨이팅 줄', x: 118, y: 118, scene: 'alley', hue: 'amber' },
+  { id: 'live-gu-3', hood: 'guwol', place: '예술회관역 6번 출구', handle: '@jinho', viewers: 5, dist: 350, badge: '출구 혼잡도', x: 148, y: 238, scene: 'station', hue: 'blue' },
+  { id: 'live-gu-4', hood: 'guwol', place: '인천시청역 3번 출구', handle: '@haneul', viewers: 3, dist: 420, badge: '유동인구', x: 336, y: 84, scene: 'station', hue: 'violet' },
+  { id: 'live-hd-1', hood: 'hongdae', place: '홍대 걷고싶은거리', handle: '@yuna', viewers: 21, dist: 180, badge: '인파 확인 중', x: 215, y: 142, scene: 'street', hue: 'pink' },
+  { id: 'live-hd-2', hood: 'hongdae', place: '홍대입구역 9번 출구', handle: '@doyun', viewers: 12, dist: 300, badge: '출구 혼잡도', x: 102, y: 226, scene: 'station', hue: 'blue' },
+  { id: 'live-hd-3', hood: 'hongdae', place: '경의선숲길', handle: '@minji', viewers: 6, dist: 420, badge: '산책 인파', x: 282, y: 122, scene: 'street', hue: 'teal' },
+  { id: 'live-gn-1', hood: 'gangnam', place: '강남역 11번 출구', handle: '@junho', viewers: 18, dist: 150, badge: '인파 확인 중', x: 198, y: 182, scene: 'street', hue: 'violet' },
+  { id: 'live-gn-2', hood: 'gangnam', place: '강남대로 클럽 입구', handle: '@sora', viewers: 9, dist: 380, badge: '웨이팅 줄', x: 176, y: 248, scene: 'alley', hue: 'pink' },
+  { id: 'live-gn-3', hood: 'gangnam', place: '신논현역 4번 출구', handle: '@taeo', viewers: 4, dist: 520, badge: '출구 혼잡도', x: 300, y: 160, scene: 'station', hue: 'blue' },
+  { id: 'live-he-1', hood: 'haeundae', place: '해운대 해수욕장 입구', handle: '@busan', viewers: 16, dist: 210, badge: '해변 인파', x: 216, y: 208, scene: 'beach', hue: 'blue' },
+  { id: 'live-he-2', hood: 'haeundae', place: '해운대시장 먹자골목', handle: '@haeun', viewers: 11, dist: 450, badge: '웨이팅 줄', x: 126, y: 172, scene: 'alley', hue: 'amber' },
+  { id: 'live-he-3', hood: 'haeundae', place: '달맞이길 카페거리', handle: '@woo', viewers: 7, dist: 650, badge: '야경', x: 70, y: 108, scene: 'beach', hue: 'violet' },
+];
+
+const DRONES = [
+  { id: 'dr-gu-1', hood: 'guwol', name: '구월동 로데오거리 상공 야경', alt: 80, battery: 74, wind: 2.4, handle: '@sky_guwol', viewers: 9, hue: 'amber' },
+  { id: 'dr-hd-1', hood: 'hongdae', name: '홍대입구 사거리 전체', alt: 60, battery: 88, wind: 1.8, handle: '@seoul_from_above', viewers: 12, hue: 'pink' },
+  { id: 'dr-he-1', hood: 'haeundae', name: '해운대 해변·마린시티', alt: 100, battery: 61, wind: 3.1, handle: '@busan_sky', viewers: 7, hue: 'blue' },
+  { id: 'dr-gu-2', hood: 'guwol', name: '인천 예술회관·센트럴파크', alt: 90, battery: 82, wind: 2.0, handle: '@incheon.aerial', viewers: 5, hue: 'violet' },
+  { id: 'dr-gn-1', hood: 'gangnam', name: '강남역 교차로·테헤란로', alt: 70, battery: 93, wind: 1.2, handle: '@gangnam_sky', viewers: 6, hue: 'teal' },
+];
+
+const ADS = [
+  { brand: '구월동 술집', tag: '쿠폰', headline: '구월동 근처 술집 10% 쿠폰', sub: '지금거기 제휴 · 로데오거리 도보 3분', cta: '쿠폰 받기', from: '#3B1B4E', to: '#B0316B' },
+  { brand: '카카오T 대리', tag: '할인', headline: '카카오T 대리 첫 이용 3,000원 할인', sub: '구월동에서 집까지 안전하게', cta: '대리 부르기', from: '#18294B', to: '#2F6BFF' },
+  { brand: '숙취해소제', tag: '스폰서', headline: '오늘 밤 컨디션 챙기기', sub: '편의점 24시 · 픽업 5분', cta: '가까운 매장 찾기', from: '#123424', to: '#2D8A57' },
+  { brand: '근처 맛집', tag: '추천', headline: '24시 국밥 · 해장 10% 할인', sub: '구월동 먹자골목 도보 2분', cta: '지도 보기', from: '#3A2810', to: '#C4781E' },
+];
+const BANNERS = [
+  { main: '숙취해소제 · 오늘 밤 컨디션 챙기기 (10% 쿠폰)', cta: '보기' },
+  { main: '택시 · 구월동에서 집까지 첫 이용 할인', cta: '열기' },
+  { main: '근처 맛집 · 24시 국밥 해장거리 도보 2분', cta: '보기' },
+  { main: '편의점 · 숙취해소제 2+1 오늘까지', cta: '보기' },
+];
+
+const COND_LIST = ['인파/혼잡도 확인', '가게 웨이팅 줄', '비/눈 날씨', '주차장 자리', '실시간 위치 공유'];
+const COND_SHORT = {
+  '인파/혼잡도 확인': '혼잡도', '가게 웨이팅 줄': '웨이팅', '비/눈 날씨': '날씨',
+  '주차장 자리': '주차', '실시간 위치 공유': '위치공유', '야경': '야경',
+  '인파·행사': '인파·행사', '교통 흐름': '교통', '건물·부지': '건물·부지',
+};
+const condShort = r => (r.conditions || []).map(c => COND_SHORT[c] || c).join(' · ') || '현장 확인';
+
+/* ============================================================
+   요청 데이터 (시드 + localStorage 오버레이, 요청당 키 1개)
+   ============================================================ */
+function makeSeedRequests() {
+  const now = Date.now();
+  const M = 60000, H = 3600000;
+  return [
+    /* ---- 인천 구월동 ---- */
+    { id: 'guwol-rodeo', hood: 'guwol', place: '구월동 로데오거리 입구', short: '로데오 입구', kind: 'video', bounty: 2000, status: 'review', mine: true, requester: '나', public: true,
+      conditions: ['인파/혼잡도 확인', '실시간 위치 공유'], x: 196, y: 168, createdAt: now - M * 6, dist: 0,
+      submission: { by: 'minsu', handle: '@minsu', name: '민준', dist: 120, at: now - M * 0.75, fileName: 'rodeo_live_0041.mp4', duration: 10, gps: '로데오거리 반경 28m', condOk: true } },
+    { id: 'guwol-art', hood: 'guwol', place: '예술회관역 6번 출구', short: '예술회관역', kind: 'video', bounty: 1500, status: 'open', mine: true, requester: '나', public: true,
+      conditions: ['인파/혼잡도 확인'], x: 140, y: 260, createdAt: now - M * 3, dist: 0 },
+    { id: 'guwol-pocha', hood: 'guwol', place: '○○포차 웨이팅', short: '○○포차', kind: 'video', bounty: 1500, status: 'open', mine: false, requester: '현우', public: true,
+      conditions: ['가게 웨이팅 줄'], x: 162, y: 206, createdAt: now - M * 2, dist: 120 },
+    { id: 'guwol-food', hood: 'guwol', place: '구월동 먹자골목', short: '먹자골목', kind: 'video', bounty: 2500, status: 'open', mine: false, requester: '서연', public: true,
+      conditions: ['인파/혼잡도 확인', '실시간 위치 공유'], x: 118, y: 118, createdAt: now - M * 5, dist: 240 },
+    { id: 'guwol-inha', hood: 'guwol', place: '인하대 후문', short: '인하대 후문', kind: 'video', bounty: 2500, status: 'open', mine: false, requester: '도현', public: true,
+      conditions: ['가게 웨이팅 줄', '주차장 자리'], x: 46, y: 264, createdAt: now - M * 8, dist: 480 },
+    { id: 'guwol-plaza', hood: 'guwol', place: '구월동 로데오광장', short: '로데오광장', kind: 'video', bounty: 3000, status: 'paid', mine: true, requester: '나', public: true,
+      conditions: ['비/눈 날씨'], x: 224, y: 138, createdAt: now - H * 20, dist: 0,
+      submission: { by: 'jihun', handle: '@jihun', name: '지훈', dist: 180, at: now - H * 19.8, fileName: 'plaza_2310.mp4', duration: 11, gps: '로데오광장 반경 20m', condOk: true },
+      paidAt: now - H * 19.6, payout: 2550, fee: 450 },
+    /* ---- 서울 홍대입구 ---- */
+    { id: 'hd-walk', hood: 'hongdae', place: '홍대 걷고싶은거리', short: '걷고싶은거리', kind: 'video', bounty: 3000, status: 'review', mine: false, requester: '도윤', public: true,
+      conditions: ['인파/혼잡도 확인'], x: 215, y: 142, createdAt: now - M * 14, dist: 180,
+      submission: { by: 'me', handle: '@gojong6', name: '나', dist: 180, at: now - M * 12, fileName: 'hongdae_0012.mp4', duration: 12, gps: '걷고싶은거리 반경 22m', condOk: true } },
+    { id: 'hd-9', hood: 'hongdae', place: '홍대입구역 9번 출구', short: '홍대입구역', kind: 'video', bounty: 2000, status: 'open', mine: false, requester: '유나', public: true,
+      conditions: ['인파/혼잡도 확인'], x: 102, y: 226, createdAt: now - M * 3, dist: 300 },
+    { id: 'hd-forest', hood: 'hongdae', place: '경의선숲길', short: '경의선숲길', kind: 'video', bounty: 1500, status: 'open', mine: false, requester: '지민', public: true,
+      conditions: ['비/눈 날씨'], x: 282, y: 122, createdAt: now - M * 7, dist: 420 },
+    { id: 'hd-sangsu', hood: 'hongdae', place: '상수동 카페거리', short: '상수 카페거리', kind: 'video', bounty: 2000, status: 'open', mine: false, requester: '태윤', public: true,
+      conditions: ['주차장 자리'], x: 330, y: 246, createdAt: now - M * 11, dist: 550 },
+    { id: 'hd-yunnam', hood: 'hongdae', place: '연남동 동진시장', short: '연남동', kind: 'video', bounty: 2500, status: 'paid', mine: false, requester: '태윤', public: true,
+      conditions: ['가게 웨이팅 줄'], x: 60, y: 70, createdAt: now - H * 30, dist: 500,
+      submission: { by: 'me', handle: '@gojong6', name: '나', dist: 500, at: now - H * 29.8, fileName: 'yeonnam_2201.mp4', duration: 10, gps: '동진시장 반경 25m', condOk: true },
+      paidAt: now - H * 29.5, payout: 2125, fee: 375 },
+    /* ---- 서울 강남역 ---- */
+    { id: 'gn-11', hood: 'gangnam', place: '강남역 11번 출구', short: '강남역 11번', kind: 'video', bounty: 2500, status: 'paid', mine: false, requester: '준호', public: true,
+      conditions: ['인파/혼잡도 확인'], x: 198, y: 182, createdAt: now - H * 26, dist: 150,
+      submission: { by: 'me', handle: '@gojong6', name: '나', dist: 150, at: now - H * 25.8, fileName: 'gangnam11_2338.mp4', duration: 11, gps: '강남역 11번 출구 반경 18m', condOk: true },
+      paidAt: now - H * 25.5, payout: 2125, fee: 375 },
+    { id: 'gn-club', hood: 'gangnam', place: '강남대로 클럽 입구', short: '클럽 입구', kind: 'video', bounty: 3000, status: 'open', mine: false, requester: '준호', public: true,
+      conditions: ['가게 웨이팅 줄', '인파/혼잡도 확인'], x: 176, y: 248, createdAt: now - M * 4, dist: 150 },
+    { id: 'gn-nonhyeon', hood: 'gangnam', place: '신논현역 4번 출구', short: '신논현역', kind: 'video', bounty: 1000, status: 'open', mine: false, requester: '소라', public: true,
+      conditions: ['인파/혼잡도 확인'], x: 300, y: 160, createdAt: now - M * 9, dist: 380 },
+    { id: 'gn-teheran', hood: 'gangnam', place: '테헤란로 삼성역 방면', short: '테헤란로', kind: 'video', bounty: 2000, status: 'open', mine: false, requester: '현우', public: true,
+      conditions: ['주차장 자리'], x: 356, y: 108, createdAt: now - M * 13, dist: 700 },
+    /* ---- 부산 해운대 ---- */
+    { id: 'he-beach', hood: 'haeundae', place: '해운대 해수욕장 입구', short: '해수욕장 입구', kind: 'video', bounty: 3000, status: 'paid', mine: false, requester: '하은', public: true,
+      conditions: ['비/눈 날씨'], x: 216, y: 208, createdAt: now - H * 50, dist: 210,
+      submission: { by: 'me', handle: '@gojong6', name: '나', dist: 210, at: now - H * 49.8, fileName: 'haeundae_0105.mp4', duration: 10, gps: '해수욕장 입구 반경 24m', condOk: true },
+      paidAt: now - H * 49.5, payout: 2550, fee: 450 },
+    { id: 'he-market', hood: 'haeundae', place: '해운대시장 먹자골목', short: '해운대시장', kind: 'video', bounty: 3000, status: 'open', mine: false, requester: '하은', public: true,
+      conditions: ['인파/혼잡도 확인'], x: 126, y: 172, createdAt: now - M * 6, dist: 210 },
+    { id: 'he-dalmaji', hood: 'haeundae', place: '달맞이길 카페거리', short: '달맞이길', kind: 'video', bounty: 1500, status: 'open', mine: false, requester: '우진', public: true,
+      conditions: ['주차장 자리'], x: 70, y: 108, createdAt: now - M * 10, dist: 650 },
+    { id: 'he-mipo', hood: 'haeundae', place: '미포항 산책로', short: '미포항', kind: 'video', bounty: 2500, status: 'open', mine: false, requester: '서준', public: true,
+      conditions: ['비/눈 날씨'], x: 256, y: 254, createdAt: now - M * 15, dist: 800 },
+  ];
+}
+
+let requests = [];
+function loadRequests() {
+  const map = new Map();
+  for (const r of makeSeedRequests()) map.set(r.id, r);
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.indexOf('req:') === 0) {
+        try {
+          const o = JSON.parse(localStorage.getItem(k));
+          if (o && o.id) map.set(o.id, o);
+        } catch (e) {}
+      }
+    }
+  } catch (e) {}
+  return Array.from(map.values());
+}
+const getReq = id => requests.find(r => r.id === id) || null;
+const saveReq = r => store.set('req:' + r.id, JSON.stringify(r));
+
+/* ============================================================
+   상태
+   ============================================================ */
+const state = {
+  tab: ['live', 'bounty', 'drone'].includes(sess.get('nc:tab', 'live')) ? sess.get('nc:tab', 'live') : 'live',
+  hood: HOODS[sess.get('nc:hood', 'guwol')] ? sess.get('nc:hood', 'guwol') : 'guwol',
+  layer: sess.get('nc:layer', 'live') === 'bounty' ? 'bounty' : 'live',
+  shooterLive: store.get('shooter:live', '0') === '1',
+  earned: (() => { const v = parseInt(store.get('wallet:earned', '6800'), 10); return Number.isFinite(v) ? v : 6800; })(),
+};
+
+function myPending() {
+  return requests.filter(r => r.submission && r.submission.by === 'me' && r.status === 'review').reduce((s, r) => s + payoutOf(r.bounty), 0);
+}
+function paidJobsCount() {
+  return requests.filter(r => r.submission && r.submission.by === 'me' && r.status === 'paid').length;
+}
+
+function myLiveStream(hoodId) {
+  const h = HOODS[hoodId];
+  return { id: 'my-live', hood: hoodId, place: h.short + ' 내 위치', handle: '@gojong6', viewers: 1, dist: 0, badge: '내 위치 공개 중', x: h.center.x + 10, y: h.center.y - 6, scene: 'street', hue: 'lime', mine: true };
+}
+function liveStreamsFor(hoodId) {
+  const arr = STREAMS.filter(s => s.hood === hoodId).map(s => Object.assign({}, s));
+  if (state.shooterLive && state.hood === hoodId) arr.unshift(myLiveStream(hoodId));
+  return arr;
+}
+function feedRequestsFor(hoodId) {
+  return requests
+    .filter(r => r.hood === hoodId && r.kind !== 'drone' && r.public !== false && ['open', 'review', 'paid'].includes(r.status))
+    .sort((a, b) => ({ open: 0, review: 1, paid: 2 }[a.status] - { open: 0, review: 1, paid: 2 }[b.status]) || (b.createdAt - a.createdAt));
+}
+
+/* ============================================================
+   SVG: 지도
+   ============================================================ */
+function mapBlocks(m) {
+  const r = rng32(m.seed || 1);
+  const cw = m.cw || 60, ch = m.ch || 54, gap = m.gap || 9;
+  let s = '<rect x="-240" y="-240" width="880" height="780" fill="#1B2433"/>';
+  for (let i = 0; i < Math.ceil(880 / cw); i++) {
+    for (let j = 0; j < Math.ceil(780 / ch); j++) {
+      const bx = -240 + i * cw + gap / 2, by = -240 + j * ch + gap / 2;
+      const bw = cw - gap, bh = ch - gap;
+      s += '<rect x="' + bx + '" y="' + by + '" width="' + bw + '" height="' + bh + '" rx="7" fill="#121926"/>';
+      const p = r();
+      if (p < 0.5) {
+        const iw = bw * (0.32 + 0.34 * r()), ih = bh * (0.32 + 0.34 * r());
+        const ix = bx + (bw - iw) * r(), iy = by + (bh - ih) * r();
+        s += '<rect x="' + ix.toFixed(1) + '" y="' + iy.toFixed(1) + '" width="' + iw.toFixed(1) + '" height="' + ih.toFixed(1) + '" rx="3" fill="#19212F"/>';
+      } else if (p < 0.72) {
+        for (let k = 0; k < 3; k++) {
+          const wx = bx + 4 + r() * (bw - 8), wy = by + 4 + r() * (bh - 8);
+          s += '<circle cx="' + wx.toFixed(1) + '" cy="' + wy.toFixed(1) + '" r="1" fill="#3D4A61"/>';
+        }
+      }
+    }
+  }
+  return '<g transform="translate(200 150) rotate(' + (m.angle || 0) + ') translate(-200 -150)">' + s + '</g>';
+}
+
+function mapSVG(hoodId) {
+  const m = MAPS[hoodId];
+  let s = '<svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">';
+  s += mapBlocks(m);
+  if (m.water) s += m.water;
+  if (m.extra) s += m.extra;
+  if (m.park) {
+    const p = m.park;
+    s += '<rect x="' + p.x + '" y="' + p.y + '" width="' + p.w + '" height="' + p.h + '" rx="' + (p.rx || 12) + '" fill="#12291F"/>';
+    s += '<rect x="' + (p.x + 7) + '" y="' + (p.y + 7) + '" width="' + (p.w - 14) + '" height="' + (p.h - 14) + '" rx="7" fill="#173425" opacity=".75"/>';
+    if (p.label) s += '<text x="' + p.lx + '" y="' + p.ly + '" text-anchor="middle" font-size="9" font-weight="700" fill="#6FA98A">' + p.label + '</text>';
+  }
+  for (const rd of (m.roads || [])) {
+    s += '<path d="' + rd.d + '" fill="none" stroke="#2C3A4E" stroke-width="' + (rd.w || 12) + '" stroke-linecap="round"/>';
+    if (rd.dash) s += '<path d="' + rd.d + '" fill="none" stroke="#4C5E78" stroke-width="1.3" stroke-dasharray="5 7" opacity=".75"/>';
+    if (rd.label) s += '<text x="' + rd.lx + '" y="' + rd.ly + '" transform="rotate(' + rd.rot + ' ' + rd.lx + ' ' + rd.ly + ')" text-anchor="middle" font-size="9" font-weight="700" fill="#5C6B84" letter-spacing="1.2">' + rd.label + '</text>';
+  }
+  for (const p of (m.plazas || [])) {
+    s += '<circle cx="' + p.x + '" cy="' + p.y + '" r="' + p.r + '" fill="#1D2838" stroke="#35465F" stroke-width="1.5"/>';
+  }
+  for (const st of (m.stations || [])) {
+    s += '<circle cx="' + st.x + '" cy="' + st.y + '" r="7" fill="#3A61E0" stroke="#0B1017" stroke-width="2.5"/><circle cx="' + st.x + '" cy="' + st.y + '" r="2.2" fill="#fff"/>';
+  }
+  for (const lb of (m.labels || [])) {
+    s += '<text x="' + lb.x + '" y="' + lb.y + '"' + (lb.rot ? ' transform="rotate(' + lb.rot + ' ' + lb.x + ' ' + lb.y + ')"' : '') +
+      ' text-anchor="middle" font-size="' + (lb.size || 9.5) + '" font-weight="' + (lb.weight || 700) + '" fill="' + (lb.fill || '#75849B') + '" letter-spacing="1">' + lb.text + '</text>';
+  }
+  s += '</svg>';
+  return s;
+}
+
+/* ============================================================
+   SVG: 라이브 장면 (street / alley / station / beach) + 드론 항공
+   ============================================================ */
+function streetScene(hu, id) {
+  const r = rng32(7);
+  const glow = id + '-glow', sky = id + '-sky', fog = id + '-fog';
+  const buildings = [
+    [0, 116, 32, 60], [34, 96, 30, 80], [66, 124, 30, 52], [98, 76, 36, 100], [136, 104, 30, 72],
+    [168, 66, 34, 110], [230, 62, 34, 114], [266, 98, 30, 78], [298, 78, 34, 98], [334, 110, 30, 66], [366, 96, 34, 80],
+  ];
+  let win = '';
+  for (const b of buildings) {
+    for (let wy = b[1] + 6; wy < b[1] + b[3] - 5; wy += 9) {
+      for (let wx = b[0] + 5; wx < b[0] + b[2] - 4; wx += 8) {
+        if (r() < 0.42) win += '<rect x="' + wx + '" y="' + wy + '" width="2.8" height="3.6" fill="' + hu.win + '" opacity="' + (0.25 + r() * 0.55).toFixed(2) + '"/>';
+      }
+    }
+  }
+  const signs = [
+    { x: 104, y: 116, w: 28, h: 9, c: hu.a, t: '호프' },
+    { x: 171, y: 86, w: 30, h: 10, c: hu.b, t: '노래방' },
+    { x: 234, y: 112, w: 28, h: 9, c: hu.a, t: '포차' },
+    { x: 269, y: 132, w: 24, h: 8, c: '#FFD27A', t: '24시' },
+  ];
+  let signSvg = '';
+  for (const sg of signs) {
+    signSvg += '<rect x="' + sg.x + '" y="' + sg.y + '" width="' + sg.w + '" height="' + sg.h + '" rx="1.5" fill="' + sg.c + '" filter="url(#' + glow + ')" opacity=".9"/>';
+    signSvg += '<rect x="' + sg.x + '" y="' + sg.y + '" width="' + sg.w + '" height="' + sg.h + '" rx="1.5" fill="' + sg.c + '"/>';
+    signSvg += '<text x="' + (sg.x + sg.w / 2) + '" y="' + (sg.y + sg.h - 2) + '" text-anchor="middle" font-size="6.4" font-weight="800" fill="#0B0D13">' + sg.t + '</text>';
+  }
+  let s = '<svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs>';
+  s += '<linearGradient id="' + sky + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + hu.sky0 + '"/><stop offset="1" stop-color="' + hu.sky1 + '"/></linearGradient>';
+  s += '<linearGradient id="' + fog + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + hu.b + '" stop-opacity="0"/><stop offset="1" stop-color="' + hu.b + '" stop-opacity=".32"/></linearGradient>';
+  s += '<filter id="' + glow + '" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="4"/></filter></defs>';
+  s += '<rect width="400" height="300" fill="url(#' + sky + ')"/>';
+  s += '<circle cx="132" cy="30" r="1.2" fill="#fff" opacity=".5"/><circle cx="208" cy="22" r="1" fill="#fff" opacity=".4"/><circle cx="262" cy="44" r="1.3" fill="#fff" opacity=".45"/><circle cx="160" cy="52" r="1" fill="#fff" opacity=".3"/>';
+  for (const b of buildings) s += '<rect x="' + b[0] + '" y="' + b[1] + '" width="' + b[2] + '" height="' + b[3] + '" fill="#10131C"/>';
+  s += win;
+  s += '<rect x="0" y="138" width="400" height="46" fill="url(#' + fog + ')"/>';
+  s += signSvg;
+  s += '<rect x="0" y="172" width="400" height="128" fill="#080B11"/>';
+  s += '<polygon points="0,300 120,172 136,172 52,300" fill="#10141C"/><polygon points="400,300 280,172 264,172 348,300" fill="#10141C"/>';
+  s += '<polygon points="136,172 264,172 348,300 52,300" fill="#0A0D14"/>';
+  s += '<ellipse cx="200" cy="234" rx="128" ry="40" fill="' + hu.b + '" opacity=".11"/>';
+  s += '<path d="M 200 174 L 200 300" stroke="#2A3345" stroke-width="2.2" stroke-dasharray="8 9"/>';
+  s += '<path d="M 168 174 L 122 300 M 232 174 L 278 300" stroke="#161C27" stroke-width="1.5"/>';
+  s += '<rect x="108" y="180" width="5" height="92" fill="' + hu.a + '" opacity=".15"/><rect x="178" y="180" width="5" height="108" fill="' + hu.b + '" opacity=".13"/><rect x="240" y="180" width="5" height="104" fill="' + hu.a + '" opacity=".13"/><rect x="272" y="180" width="4" height="78" fill="#FFD27A" opacity=".13"/>';
+  // cars (animate horizontally across the viewBox)
+  s += '<g class="car c1"><circle cx="38" cy="220" r="7" fill="#FFF1C2" opacity=".25"/><rect x="0" y="208" width="36" height="12" rx="5" fill="#0C0F16"/><rect x="8" y="205" width="14" height="6" rx="3" fill="#141924"/><rect x="34" y="212" width="5" height="4" rx="1.5" fill="#FFF1C2"/></g>';
+  s += '<g class="car c2 rev"><rect x="330" y="240" width="32" height="10" rx="4" fill="#0C0F16"/><rect x="336" y="238" width="12" height="4" rx="2" fill="#141924"/><rect x="330" y="243" width="4" height="3" rx="1.5" fill="#FF5A5A"/><circle cx="328" cy="245" r="6" fill="#FF5A5A" opacity=".28"/></g>';
+  s += '<g class="car c3"><circle cx="46" cy="282" r="10" fill="#FFF1C2" opacity=".28"/><rect x="0" y="266" width="46" height="16" rx="6" fill="#0B0E15"/><rect x="10" y="262" width="18" height="7" rx="3.5" fill="#131823"/><rect x="44" y="272" width="6" height="5" rx="2" fill="#FFF1C2"/></g>';
+  // people
+  s += '<g class="hum" style="transform-origin:146px 300px"><circle cx="146" cy="246" r="8" fill="#04060A"/><path d="M 132 300 Q 133 262 146 262 Q 159 262 160 300 Z" fill="#04060A"/><path d="M 141 264 Q 146 260 151 264" stroke="' + hu.a + '" stroke-width="1.5" opacity=".55" fill="none"/></g>';
+  s += '<g class="hum" style="transform-origin:256px 300px;animation-delay:-1.4s"><circle cx="256" cy="254" r="7" fill="#04060A"/><path d="M 244 300 Q 245 268 256 268 Q 267 268 268 300 Z" fill="#04060A"/><path d="M 251 270 Q 256 266 261 270" stroke="' + hu.b + '" stroke-width="1.3" opacity=".55" fill="none"/></g>';
+  s += '</svg>';
+  return s;
+}
+
+function alleyScene(hu, id) {
+  const glow = id + '-glow', far = id + '-far';
+  const signs = [
+    { x: 108, y: 62, w: 52, h: 16, t: '포차', c: hu.a },
+    { x: 116, y: 100, w: 44, h: 14, t: '호프', c: hu.b },
+    { x: 110, y: 140, w: 48, h: 14, t: '24시', c: '#FFD27A' },
+    { x: 118, y: 180, w: 40, h: 13, t: '국밥', c: hu.a },
+    { x: 240, y: 66, w: 52, h: 16, t: '치킨', c: hu.b },
+    { x: 240, y: 106, w: 44, h: 14, t: '맥주', c: hu.a },
+    { x: 242, y: 146, w: 46, h: 14, t: '분식', c: '#FFD27A' },
+    { x: 244, y: 186, w: 40, h: 13, t: '포장', c: hu.b },
+  ];
+  let sg = '';
+  for (const a of signs) {
+    sg += '<rect x="' + a.x + '" y="' + a.y + '" width="' + a.w + '" height="' + a.h + '" rx="2" fill="' + a.c + '" filter="url(#' + glow + ')" opacity=".9"/>';
+    sg += '<rect x="' + a.x + '" y="' + a.y + '" width="' + a.w + '" height="' + a.h + '" rx="2" fill="' + a.c + '"/>';
+    sg += '<text x="' + (a.x + a.w / 2) + '" y="' + (a.y + a.h - 3.4) + '" text-anchor="middle" font-size="8" font-weight="800" fill="#0B0D13">' + a.t + '</text>';
+  }
+  let s = '<svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs>';
+  s += '<radialGradient id="' + far + '" cx="50%" cy="44%" r="58%"><stop offset="0" stop-color="' + hu.b + '" stop-opacity=".72"/><stop offset="1" stop-color="' + hu.b + '" stop-opacity="0"/></radialGradient>';
+  s += '<filter id="' + glow + '" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="4.5"/></filter></defs>';
+  s += '<rect width="400" height="300" fill="#0A0910"/>';
+  s += '<rect x="130" y="20" width="140" height="220" fill="url(#' + far + ')"/>';
+  s += '<polygon points="0,0 170,86 170,216 0,300" fill="#14101B"/><polygon points="400,0 230,86 230,216 400,300" fill="#0F0D16"/>';
+  s += '<polygon points="170,216 230,216 352,300 48,300" fill="#0A0B12"/>';
+  s += '<polygon points="0,300 170,216 48,300" fill="#0E0B12"/><polygon points="400,300 230,216 352,300" fill="#0C0A11"/>';
+  s += '<ellipse cx="200" cy="256" rx="100" ry="22" fill="' + hu.b + '" opacity=".16"/>';
+  s += '<rect x="186" y="164" width="28" height="52" rx="4" fill="' + hu.b + '" opacity=".5"/><rect x="196" y="182" width="8" height="32" rx="2" fill="#FFF2D0" opacity=".65"/>';
+  s += sg;
+  s += '<rect x="161" y="96" width="10" height="48" rx="2" fill="' + hu.a + '" opacity=".85"/><rect x="229" y="100" width="10" height="44" rx="2" fill="' + hu.b + '" opacity=".85"/>';
+  s += '<ellipse cx="120" cy="266" rx="11" ry="30" fill="' + hu.a + '" opacity=".12"/><ellipse cx="282" cy="266" rx="11" ry="30" fill="' + hu.b + '" opacity=".12"/><ellipse cx="200" cy="274" rx="20" ry="28" fill="' + hu.b + '" opacity=".2"/>';
+  s += '<g class="hum" style="transform-origin:182px 300px"><circle cx="182" cy="232" r="8" fill="#04060A"/><path d="M 170 300 Q 171 250 182 250 Q 193 250 194 300 Z" fill="#04060A"/></g>';
+  s += '<g class="hum" style="transform-origin:226px 300px;animation-delay:-1.2s"><circle cx="226" cy="240" r="7" fill="#04060A"/><path d="M 215 300 Q 216 258 226 258 Q 236 258 237 300 Z" fill="#04060A"/></g>';
+  s += '</svg>';
+  return s;
+}
+
+function stationScene(hu, id, sign) {
+  const sky = id + '-sky', glow = id + '-glow';
+  let s = '<svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs>';
+  s += '<linearGradient id="' + sky + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + hu.sky0 + '"/><stop offset="1" stop-color="' + hu.sky1 + '"/></linearGradient>';
+  s += '<filter id="' + glow + '" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="6"/></filter></defs>';
+  s += '<rect width="400" height="300" fill="url(#' + sky + ')"/>';
+  s += '<rect x="0" y="74" width="72" height="226" fill="#0D111A"/><rect x="328" y="60" width="72" height="240" fill="#0C1018"/>';
+  s += '<rect x="14" y="90" width="9" height="11" fill="' + hu.win + '" opacity=".5"/><rect x="42" y="118" width="9" height="11" fill="' + hu.win + '" opacity=".35"/><rect x="346" y="84" width="9" height="11" fill="' + hu.win + '" opacity=".5"/><rect x="370" y="124" width="9" height="11" fill="' + hu.win + '" opacity=".4"/>';
+  s += '<ellipse cx="200" cy="150" rx="120" ry="28" fill="' + hu.a + '" opacity=".15" filter="url(#' + glow + ')"/>';
+  s += '<rect x="98" y="148" width="10" height="122" fill="#121826"/><rect x="292" y="148" width="10" height="122" fill="#121826"/>';
+  s += '<polygon points="48,140 200,42 352,140 352,152 48,152" fill="#171F2E"/>';
+  s += '<polygon points="48,140 200,42 200,56 72,140" fill="#202C41"/>';
+  s += '<rect x="108" y="164" width="184" height="96" fill="#0B0F17"/>';
+  s += '<rect x="122" y="68" width="156" height="40" rx="10" fill="#1D2739" stroke="#31415C" stroke-width="1.5"/>';
+  s += '<circle cx="140" cy="88" r="9" fill="#3A61E0"/><circle cx="140" cy="88" r="2.8" fill="#fff"/>';
+  s += '<text x="154" y="93" font-size="11.5" font-weight="800" fill="#EEF3FF">' + esc(sign) + '</text>';
+  s += '<rect x="176" y="158" width="48" height="18" rx="4" fill="#1B2333"/><text x="200" y="171" text-anchor="middle" font-size="8" font-weight="700" fill="#FFD27A">EXIT ↑</text>';
+  s += '<polygon points="150,278 250,278 224,208 176,208" fill="#111826"/>';
+  s += '<path d="M 172 220 H 228 M 167 233 H 233 M 161 247 H 239 M 154 262 H 246" stroke="#1E2A3E" stroke-width="2"/>';
+  s += '<path d="M 158 276 L 180 206 M 242 276 L 220 206" stroke="#2E3C55" stroke-width="2.5"/>';
+  s += '<rect x="0" y="278" width="400" height="22" fill="#070A10"/>';
+  s += '<g class="hum" style="transform-origin:146px 300px"><circle cx="146" cy="244" r="8" fill="#04060A"/><path d="M 134 300 Q 135 262 146 262 Q 157 262 158 300 Z" fill="#04060A"/><path d="M 141 264 Q 146 260 151 264" stroke="' + hu.a + '" stroke-width="1.5" opacity=".55" fill="none"/></g>';
+  s += '<g class="hum" style="transform-origin:262px 300px;animation-delay:-1.6s"><circle cx="262" cy="252" r="7" fill="#04060A"/><path d="M 251 300 Q 252 268 262 268 Q 272 268 273 300 Z" fill="#04060A"/></g>';
+  s += '</svg>';
+  return s;
+}
+
+function beachScene(hu, id) {
+  const sky = id + '-sky', glow = id + '-glow';
+  let s = '<svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs>';
+  s += '<linearGradient id="' + sky + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#070C18"/><stop offset="1" stop-color="#17304C"/></linearGradient>';
+  s += '<filter id="' + glow + '" x="-120%" y="-120%" width="340%" height="340%"><feGaussianBlur stdDeviation="7"/></filter></defs>';
+  s += '<rect width="400" height="150" fill="url(#' + sky + ')"/>';
+  s += '<circle cx="256" cy="58" r="17" fill="#F3ECD0" opacity=".55" filter="url(#' + glow + ')"/><circle cx="256" cy="58" r="12" fill="#F7F1D9"/>';
+  s += '<circle cx="130" cy="32" r="1.2" fill="#fff" opacity=".55"/><circle cx="190" cy="24" r="1" fill="#fff" opacity=".4"/><circle cx="244" cy="46" r="1.2" fill="#fff" opacity=".5"/><circle cx="340" cy="86" r="1" fill="#fff" opacity=".35"/>';
+  s += '<rect y="150" width="400" height="86" fill="#0A1A2A"/><rect y="150" width="400" height="2" fill="#1F3E59"/>';
+  s += '<path d="M 130 182 h 36 M 236 174 h 30 M 116 202 h 28 M 244 196 h 34 M 156 216 h 22" stroke="#9ACDEB" stroke-width="1.6" opacity=".35" class="shimmer"/>';
+  s += '<path d="M 252 158 v 40 M 260 166 v 48 M 256 176 v 30" stroke="#F3ECD0" stroke-width="1.6" opacity=".32"/>';
+  s += '<g fill="#0D1726"><rect x="168" y="126" width="16" height="24"/><rect x="186" y="108" width="22" height="42"/><rect x="210" y="128" width="14" height="22"/><rect x="226" y="112" width="20" height="38"/><rect x="248" y="124" width="22" height="26"/><rect x="272" y="100" width="22" height="50"/><rect x="296" y="118" width="20" height="32"/><rect x="318" y="108" width="22" height="42"/></g>';
+  s += '<g fill="#FFD27A" opacity=".8"><rect x="192" y="114" width="2.6" height="3"/><rect x="200" y="126" width="2.6" height="3"/><rect x="232" y="120" width="2.6" height="3"/><rect x="242" y="136" width="2.6" height="3"/><rect x="278" y="108" width="2.6" height="3"/><rect x="286" y="126" width="2.6" height="3"/><rect x="324" y="118" width="2.6" height="3"/></g>';
+  s += '<g stroke="#FFD27A" stroke-width="1.2" opacity=".28"><path d="M 196 156 v 24 M 232 158 v 20 M 280 156 v 30 M 300 160 v 18"/></g>';
+  s += '<path d="M 0 222 C 60 214 120 228 180 222 S 300 212 400 224" stroke="#DCEBF5" stroke-width="2.2" opacity=".42" fill="none" class="shimmer"/>';
+  s += '<path d="M 0 232 C 70 224 140 238 210 232 S 340 224 400 234" stroke="#DCEBF5" stroke-width="1.4" opacity=".22" fill="none"/>';
+  s += '<rect y="236" width="400" height="64" fill="#18170F"/>';
+  s += '<path d="M 0 264 L 400 248" stroke="#2E3646" stroke-width="4"/><path d="M 0 278 L 400 262" stroke="#222935" stroke-width="2"/>';
+  s += '<path d="M 40 262.4 v 14 M 100 260 v 14 M 160 257.6 v 14 M 220 255.2 v 14 M 280 252.8 v 14 M 340 250.4 v 14 M 388 248.5 v 14" stroke="#222935" stroke-width="2"/>';
+  s += '<g class="hum" style="transform-origin:152px 300px"><circle cx="152" cy="250" r="8" fill="#04060A"/><path d="M 140 300 Q 141 268 152 268 Q 163 268 164 300 Z" fill="#04060A"/><path d="M 147 270 Q 152 266 157 270" stroke="' + hu.a + '" stroke-width="1.4" opacity=".55" fill="none"/></g>';
+  s += '<g class="hum" style="transform-origin:260px 300px;animation-delay:-1.3s"><circle cx="260" cy="256" r="7" fill="#04060A"/><path d="M 249 300 Q 250 272 260 272 Q 270 272 271 300 Z" fill="#04060A"/></g>';
+  s += '</svg>';
+  return s;
+}
+
+function sceneSVG(s) {
+  const hu = HUES[s.hue] || HUES.amber;
+  const uid = 'sc' + String(s.id || 'x').replace(/[^a-z0-9]/gi, '');
+  if (s.scene === 'alley') return alleyScene(hu, uid);
+  if (s.scene === 'station') return stationScene(hu, uid, s.place || '지하철 출구');
+  if (s.scene === 'beach') return beachScene(hu, uid);
+  return streetScene(hu, uid);
+}
+
+function aerialSVG(z) {
+  const r = rng32((z.id || 'dr').split('').reduce((a, c) => a + c.charCodeAt(0), 0) * 31 + (z.alt || 80));
+  const hu = HUES[z.hue] || HUES.amber;
+  const angle = z.hood === 'haeundae' ? -10 : (z.hood === 'gangnam' ? 0 : (z.hood === 'hongdae' ? 8 : -14));
+  const cw = 44, ch = 34, gap = 6;
+  let g = '<rect x="-240" y="-240" width="880" height="760" fill="#151C28"/>';
+  for (let i = 0; i < 20; i++) {
+    for (let j = 0; j < 16; j++) {
+      const bx = -240 + i * cw + gap / 2, by = -240 + j * ch + gap / 2;
+      const lit = r();
+      g += '<rect x="' + bx + '" y="' + by + '" width="' + (cw - gap) + '" height="' + (ch - gap) + '" rx="2.5" fill="' + (lit < 0.35 ? '#0D131D' : lit < 0.7 ? '#0F1621' : '#111925') + '"/>';
+      const nd = Math.floor(r() * 4);
+      for (let k = 0; k < nd; k++) {
+        const dx = bx + 3 + r() * (cw - gap - 6), dy = by + 3 + r() * (ch - gap - 6);
+        const col = r() < 0.68 ? '#FFD27A' : (r() < 0.5 ? hu.a : '#BFD7FF');
+        g += '<circle cx="' + dx.toFixed(1) + '" cy="' + dy.toFixed(1) + '" r="' + (0.7 + r() * 0.8).toFixed(2) + '" fill="' + col + '" opacity="' + (0.35 + r() * 0.55).toFixed(2) + '"/>';
+      }
+    }
+  }
+  const lines = ['M -240 34 L 640 34', 'M -240 118 L 640 118', 'M -240 202 L 640 202', 'M 60 -240 L 60 520', 'M 190 -240 L 190 520', 'M 320 -240 L 320 520'];
+  for (const d of lines) {
+    g += '<path d="' + d + '" fill="none" stroke="#FFD27A" stroke-width="2" stroke-dasharray="1.5 15" opacity=".85" class="traffic"/>';
+    g += '<path d="' + d + '" fill="none" stroke="#FFFFFF" stroke-width="1.6" stroke-dasharray="1.5 21" opacity=".5" class="traffic t-alt"/>';
+  }
+  let s = '<svg viewBox="0 0 400 260" preserveAspectRatio="xMidYMid slice" aria-hidden="true">';
+  s += '<rect width="400" height="260" fill="#070A10"/>';
+  s += '<g transform="translate(200 130) rotate(' + angle + ') translate(-200 -130)">' + g + '</g>';
+  if (z.hood === 'haeundae') {
+    s += '<path d="M 278 0 L 400 0 L 400 260 L 302 260 C 264 200 296 100 278 0 Z" fill="#0A1B2B"/>';
+    s += '<path d="M 278 0 C 296 100 264 200 302 260" fill="none" stroke="#2B4A61" stroke-width="4" opacity=".7"/>';
+    s += '<path d="M 320 60 q 8 -5 16 0 t 16 0 M 330 140 q 8 -5 16 0 t 16 0" stroke="#2E5C7A" stroke-width="1.4" fill="none" opacity=".55" class="shimmer"/>';
+  }
+  s += '</svg>';
+  return s;
+}
+
+function hudHTML(z) {
+  return '<div class="hud">' +
+    '<div class="hud-cross"></div>' +
+    '<div class="hud-ladder"><span>' + (z.alt + 20) + 'm</span><span class="now">' + z.alt + 'm</span><span>' + Math.max(10, z.alt - 20) + 'm</span></div>' +
+    '</div>';
+}
+
+/* ============================================================
+   렌더: 공통 / 탭 1
+   ============================================================ */
+function renderHeader() {
+  const el = $('#hdrWallet');
+  if (el) el.textContent = money(state.earned);
+}
+
+function renderPills() {
+  const html = HOOD_LIST.map(h => '<button class="pill' + (h.id === state.hood ? ' active' : '') + '" data-hood="' + h.id + '">' + esc(h.pill) + '</button>').join('');
+  $$('[data-pills]').forEach(el => { el.innerHTML = html; });
+}
+
+function pinHTML(item, type) {
+  const lx = (item.x / 400 * 100).toFixed(2) + '%';
+  const ly = (item.y / 300 * 100).toFixed(2) + '%';
+  if (type === 'live') {
+    return '<button class="pin live' + (item.mine ? ' mine' : '') + '" style="left:' + lx + ';top:' + ly + '" data-open-stream="' + item.id + '" aria-label="' + esc(item.place) + ' ' + esc(item.handle) + ' 라이브 보기">' +
+      '<span class="pin-bubble"><span class="pin-dot"></span>' + item.viewers + '</span>' +
+      '<span class="pin-name">' + esc(item.handle) + '</span></button>';
+  }
+  const cls = item.status === 'review' ? ' review' : ' open';
+  return '<button class="pin bounty' + cls + '" style="left:' + lx + ';top:' + ly + '" data-open-req="' + item.id + '" aria-label="' + esc(item.place) + ' 수고비 ' + money(item.bounty) + ' 요청 보기">' +
+    '<span class="pin-bubble">' + money(item.bounty) + '</span>' +
+    '<span class="pin-name">' + esc(item.short || item.place) + '</span></button>';
+}
+
+function statusBadge(r) {
+  if (r.status === 'open') return '<span class="badge open">모집중</span>';
+  if (r.status === 'review') return '<span class="badge review">촬영완료 · 확인대기</span>';
+  return '<span class="badge paid">지급완료</span>';
+}
+
+function liveCardHTML(s) {
+  const hue = HUES[s.hue] || HUES.amber;
+  const initials = s.handle.replace('@', '').slice(0, 2).toUpperCase();
+  return '<button class="row-card live-card' + (s.mine ? ' mine-live' : '') + '" data-open-stream="' + s.id + '">' +
+    '<span class="avatar" style="--ha:' + hue.a + ';--hb:' + hue.b + '">' + esc(initials) + '</span>' +
+    '<span class="row-main">' +
+      '<span class="row-title">' + esc(s.place) + (s.mine ? ' <span class="badge mine">내 라이브</span>' : '') + '</span>' +
+      '<span class="row-sub">' + esc(s.handle) + ' · ' + (s.dist ? s.dist + 'm' : '현재 위치') + ' · ' + esc(s.badge) + '</span>' +
+    '</span>' +
+    '<span class="row-right"><span class="live-pill"><i></i>LIVE ' + s.viewers + '</span></span>' +
+  '</button>';
+}
+
+function reqRowHTML(r) {
+  const badge = r.status === 'open' ? '<span class="badge open">모집중</span>' : r.status === 'review' ? '<span class="badge review">확인대기</span>' : '<span class="badge paid">지급완료</span>';
+  return '<button class="row-card req-row" data-open-req="' + r.id + '">' +
+    '<span class="row-main">' +
+      '<span class="row-title">' + esc(r.place) + ' ' + badge + (r.mine ? '<span class="badge mine">내 요청</span>' : '') + '</span>' +
+      '<span class="row-sub">' + esc(r.requester || '익명') + ' · ' + (r.dist ? r.dist + 'm · ' : '') + esc(condShort(r)) + ' · ' + timeAgo(r.createdAt) + '</span>' +
+    '</span>' +
+    '<span class="row-right"><span class="amt">' + money(r.bounty) + '</span></span>' +
+  '</button>';
+}
+
+function emptyBox(title, sub) {
+  return '<div class="empty"><b>' + esc(title) + '</b>' + (sub ? '<span>' + esc(sub) + '</span>' : '') + '</div>';
+}
+
+function renderLiveTab() {
+  const hood = HOODS[state.hood];
+  const mapEl = $('#mapSvg');
+  if (mapEl) mapEl.innerHTML = mapSVG(state.hood);
+  const chip = $('#mapChip');
+  if (chip) chip.innerHTML = '<i></i>' + esc(hood.name) + ' · ' + esc(hood.area);
+  const me = $('#mapMe');
+  if (me) { me.style.left = (hood.center.x / 4) + '%'; me.style.top = (hood.center.y / 3) + '%'; me.style.display = state.shooterLive ? 'none' : ''; }
+
+  const liveList = liveStreamsFor(state.hood);
+  const feed = feedRequestsFor(state.hood);
+  const mapReqs = feed.filter(r => r.status === 'open' || r.status === 'review');
+  const openCount = feed.filter(r => r.status === 'open').length;
+  const reviewCount = feed.filter(r => r.status === 'review').length;
+
+  const ll = $('#layerLive'), lb = $('#layerBounty');
+  if (ll) ll.classList.toggle('active', state.layer === 'live');
+  if (lb) lb.classList.toggle('active', state.layer === 'bounty');
+  const lc = $('#layerLiveCount'); if (lc) lc.textContent = liveList.length;
+  const bc = $('#layerBountyCount'); if (bc) bc.textContent = mapReqs.length;
+
+  const pinsEl = $('#mapPins');
+  if (pinsEl) {
+    pinsEl.innerHTML = state.layer === 'live'
+      ? liveList.map(s => pinHTML(s, 'live')).join('')
+      : mapReqs.map(r => pinHTML(r, 'bounty')).join('');
+  }
+
+  const liveCountEl = $('#liveCount');
+  if (liveCountEl) liveCountEl.textContent = hood.short + ' · ' + liveList.length + '명 방송 중';
+  const liveEl = $('#liveList');
+  if (liveEl) liveEl.innerHTML = liveList.map(liveCardHTML).join('');
+
+  const bp = $('#bountyPreview');
+  if (bp) {
+    bp.innerHTML = feed.length
+      ? feed.map(reqRowHTML).join('')
+      : emptyBox('아직 이 동네에 걸린 수고비가 없어요', '수고비 탭에서 첫 요청을 걸어보세요');
+  }
+  const link = $('#bountyLinkMeta');
+  if (link) link.textContent = '모집중 ' + openCount + ' · 확인대기 ' + reviewCount;
+}
+
+/* ============================================================
+   렌더: 탭 2 (수고비)
+   ============================================================ */
+function shootCardHTML(r) {
+  const payout = payoutOf(r.bounty);
+  return '<button class="row-card" data-act="shoot" data-id="' + r.id + '">' +
+    '<span class="row-main">' +
+      '<span class="row-title">' + esc(r.place) + (r.mine ? ' <span class="badge mine">내 요청 · 역할 테스트</span>' : '') + (r.public === false ? ' <span class="badge mine">비공개</span>' : '') + '</span>' +
+      '<span class="row-sub">' + (r.mine ? '촬영자 역할로 직접 수락해 보기' : esc(r.requester || '익명')) + ' · ' + (r.dist ? r.dist + 'm · ' : '') + esc(condShort(r)) + ' · ' + timeAgo(r.createdAt) + '</span>' +
+    '</span>' +
+    '<span class="row-right"><span class="amt">' + money(r.bounty) + '</span><span class="amt-sub">수령 ' + money(payout) + '</span></span>' +
+  '</button>';
+}
+
+function myReqCardHTML(r) {
+  const kindTag = r.kind === 'drone' ? '<span class="badge mine">드론 항공</span>' : '';
+  const cond = condShort(r);
+
+  if (r.status === 'review' && r.submission) {
+    const s = r.submission;
+    const fee = feeOf(r.bounty), pay = payoutOf(r.bounty);
+    const who = s.by === 'me' ? '나 (@gojong6)' : ((s.name || '') + ' (' + (s.handle || '') + ')').trim();
+    const dur = pad2(s.duration || 10);
+    const subTime = clockHM(s.at);
+    return '<div class="my-card">' +
+      '<div class="mc-top"><span class="badge review">촬영완료 · 확인대기</span>' + kindTag + '<span class="mc-time">' + timeAgo(s.at) + ' 제출</span></div>' +
+      '<div class="mc-title">' + esc(r.place) + '</div>' +
+      '<div class="mc-sub">촬영자 ' + esc(who) + ' · ' + (s.dist || 0) + 'm · ' + esc(s.fileName || '현장 영상') + ' · 00:' + dur + '</div>' +
+      '<div class="fill-box checks">' +
+        '<div class="check-row"><svg class="glyph" aria-hidden="true"><use href="#glyph-check"></use></svg><span>GPS 위치 일치</span><span class="ck-val">' + esc(s.gps || '반경 30m 이내') + '</span></div>' +
+        '<div class="check-row"><svg class="glyph" aria-hidden="true"><use href="#glyph-check"></use></svg><span>실시간 시각 인증</span><span class="ck-val">' + subTime + ' · 워터마크</span></div>' +
+        '<div class="check-row"><svg class="glyph" aria-hidden="true"><use href="#glyph-check"></use></svg><span>조건 10초 이상</span><span class="ck-val">00:' + dur + '</span></div>' +
+        '<div class="check-row"><svg class="glyph" aria-hidden="true"><use href="#glyph-check"></use></svg><span>요청 조건 · ' + esc((r.conditions && r.conditions[0]) || '현장 확인') + '</span><span class="ck-val">충족</span></div>' +
+      '</div>' +
+      '<div class="fill-box fee-box">' +
+        '<div class="fee-row"><span>결제 금액</span><b>' + money(r.bounty) + '</b></div>' +
+        '<div class="fee-row"><span>촬영자 지급</span><b>' + money(pay) + '</b></div>' +
+        '<div class="fee-row"><span>플랫폼 수수료 (15%)</span><b>' + money(fee) + '</b></div>' +
+      '</div>' +
+      '<div class="mc-actions">' +
+        '<button class="btn-primary" data-act="accept" data-id="' + r.id + '">수락 및 수고비 지급</button>' +
+        '<button class="btn-soft" data-act="redo" data-id="' + r.id + '">재촬영 요청</button>' +
+      '</div>' +
+    '</div>';
+  }
+
+  if (r.status === 'open') {
+    return '<div class="my-card">' +
+      '<div class="mc-top"><span class="badge open">모집중</span>' + kindTag + (r.redo ? '<span class="badge review">재촬영 요청됨</span>' : '') + '<span class="mc-time">' + timeAgo(r.createdAt) + '</span></div>' +
+      '<div class="mc-title">' + esc(r.place) + '</div>' +
+      '<div class="mc-sub">' + esc(HOODS[r.hood].name) + ' · 결제 ' + money(r.bounty) + (r.public === false ? ' · 비공개' : '') + (cond ? ' · ' + esc(cond) : '') + '</div>' +
+      '<div class="mc-foot">' +
+        '<span class="amt">' + money(r.bounty) + '</span>' +
+        (r.kind === 'drone'
+          ? '<span class="amt-sub">드론 촬영자 대기 중</span>'
+          : '<button class="btn-soft small" data-act="shoot" data-id="' + r.id + '">촬영자 역할로 수락 (데모)</button>') +
+      '</div>' +
+    '</div>';
+  }
+
+  // paid
+  const pay = r.payout != null ? r.payout : payoutOf(r.bounty);
+  const fee = r.fee != null ? r.fee : feeOf(r.bounty);
+  const who = r.submission ? (r.submission.by === 'me' ? '나' : (r.submission.name || r.submission.handle || '촬영자')) : '촬영자';
+  return '<div class="my-card paid">' +
+    '<div class="mc-top"><span class="badge paid">지급완료</span>' + kindTag + '<span class="mc-time">' + (r.paidAt ? timeAgo(r.paidAt) : timeAgo(r.createdAt)) + '</span></div>' +
+    '<div class="mc-title">' + esc(r.place) + '</div>' +
+    '<div class="mc-sub">' + esc(HOODS[r.hood].name) + ' · ' + esc(who) + '에게 ' + money(pay) + ' 지급 · 플랫폼 수수료 ' + money(fee) + '</div>' +
+  '</div>';
+}
+
+function myShotCardHTML(r) {
+  const pay = r.payout != null ? r.payout : payoutOf(r.bounty);
+  if (r.status === 'review' && r.submission) {
+    return '<div class="my-card slim">' +
+      '<div class="mc-top"><span class="badge review">확인대기</span><span class="mc-time">' + timeAgo(r.submission.at) + ' 제출</span></div>' +
+      '<div class="mc-title">' + esc(r.place) + '</div>' +
+      '<div class="mc-sub">요청자 ' + esc(r.requester || '익명') + ' 확인 중 · 수고비 ' + money(r.bounty) + ' → 받을 금액 ' + money(pay) + '</div>' +
+    '</div>';
+  }
+  return '<div class="my-card slim paid">' +
+    '<div class="mc-top"><span class="badge paid">지급완료</span><span class="mc-time">' + (r.paidAt ? timeAgo(r.paidAt) : timeAgo(r.createdAt)) + '</span></div>' +
+    '<div class="mc-title">' + esc(r.place) + '</div>' +
+    '<div class="mc-sub">수고비 ' + money(r.bounty) + ' → ' + money(pay) + ' 입금 완료</div>' +
+  '</div>';
+}
+
+function renderAdStats() {
+  const el = $('#adStats'); if (!el) return;
+  const pre = parseInt(store.get('ad:preroll', '0'), 10) || 0;
+  const ban = parseInt(store.get('ad:banner', '0'), 10) || 0;
+  el.textContent = '이 기기 데모 노출 · 프리롤 ' + pre + '회(≈' + money(pre * 40) + ') · 배너 ' + ban + '회(≈' + money(ban * 3) + ')';
+}
+
+function renderBountyTab() {
+  const pending = myPending();
+  const jobs = paidJobsCount();
+  const minePaid = requests.filter(r => r.mine && r.status === 'paid');
+  const spent = minePaid.reduce((s, r) => s + r.bounty, 0);
+  const fees = minePaid.reduce((s, r) => s + feeOf(r.bounty), 0);
+
+  const wb = $('#walletBig'); if (wb) wb.textContent = money(state.earned);
+  const ws = $('#walletSub'); if (ws) ws.textContent = '확인대기 ' + money(pending) + ' · 촬영 완료 ' + jobs + '건';
+  const wm = $('#walletMeta'); if (wm) wm.textContent = spent ? '결제 누적 ' + money(spent) + ' · 플랫폼 수수료 ' + money(fees) : '아직 결제한 요청이 없어요';
+  const sw = $('#shooterSwitch');
+  if (sw) { sw.classList.toggle('on', state.shooterLive); sw.setAttribute('aria-checked', state.shooterLive ? 'true' : 'false'); }
+
+  const open = requests.filter(r => r.hood === state.hood && r.kind === 'video' && r.status === 'open').sort((a, b) => (a.dist || 0) - (b.dist || 0));
+  const om = $('#openMeta'); if (om) om.textContent = HOODS[state.hood].short + ' · ' + open.length + '건';
+  const ol = $('#openList');
+  if (ol) ol.innerHTML = open.length ? open.map(shootCardHTML).join('') : emptyBox('지금 이 동네엔 모집 중인 요청이 없어요', '위 버튼으로 첫 수고비를 걸어보세요');
+
+  const mine = requests.filter(r => r.mine).sort((a, b) => (rankMy(a) - rankMy(b)) || (b.createdAt - a.createdAt));
+  const mm = $('#myReqMeta'); if (mm) mm.textContent = mine.length + '건';
+  const ml = $('#myReqList');
+  if (ml) ml.innerHTML = mine.length ? mine.map(myReqCardHTML).join('') : emptyBox('아직 건 요청이 없어요', '수고비를 걸어 지금 거리 상황을 찍어 달라고 해보세요');
+
+  const shots = requests.filter(r => !r.mine && r.submission && r.submission.by === 'me').sort((a, b) => (a.status === 'review' ? 0 : 1) - (b.status === 'review' ? 0 : 1) || b.createdAt - a.createdAt);
+  const sec = $('#myShotSection'); if (sec) sec.hidden = shots.length === 0;
+  const sm = $('#myShotMeta'); if (sm) sm.textContent = shots.length + '건';
+  const sl = $('#myShotList'); if (sl) sl.innerHTML = shots.map(myShotCardHTML).join('');
+
+  renderAdStats();
+}
+function rankMy(r) { return r.status === 'review' ? 0 : r.status === 'open' ? 1 : 2; }
+
+/* ============================================================
+   렌더: 탭 3 (항공뷰)
+   ============================================================ */
+function zoneCardHTML(z) {
+  return '<button class="zone-card" data-open-drone="' + z.id + '" aria-label="' + esc(z.name) + ' 항공뷰 보기">' +
+    '<div class="zone-thumb">' + aerialSVG(z) +
+      '<span class="zone-live"><i></i>비행중</span><span class="zone-alt">드론 ' + z.alt + 'm</span>' +
+    '</div>' +
+    '<div class="zone-body">' +
+      '<div class="zone-title">' + esc(z.name) + '</div>' +
+      '<div class="zone-sub">' + esc(z.handle) + ' · 시청 ' + z.viewers + ' · ' + esc(HOODS[z.hood].name) + '</div>' +
+      '<div class="tele-row">' +
+        '<span class="tele">고도 ' + z.alt + 'm</span>' +
+        '<span class="tele">배터리 ' + z.battery + '%</span>' +
+        '<span class="tele">풍속 ' + z.wind + 'm/s</span>' +
+        '<span class="tele fly">● 비행중</span>' +
+      '</div>' +
+    '</div>' +
+  '</button>';
+}
+
+function droneReqCardHTML(r) {
+  return '<div class="my-card slim">' +
+    '<div class="mc-top"><span class="badge open">모집중</span><span class="badge mine">드론 항공</span><span class="mc-time">' + timeAgo(r.createdAt) + '</span></div>' +
+    '<div class="mc-title">' + esc(r.place) + '</div>' +
+    '<div class="mc-sub">조건 · ' + esc((r.conditions && r.conditions[0]) || '항공 촬영') + ' · 결제 ' + money(r.bounty) + ' (촬영자 수령 ' + money(payoutOf(r.bounty)) + ')</div>' +
+  '</div>';
+}
+
+function renderDroneTab() {
+  const zg = $('#zoneGrid');
+  if (zg) zg.innerHTML = DRONES.map(zoneCardHTML).join('');
+  const mineDrones = requests.filter(r => r.mine && r.kind === 'drone').sort((a, b) => b.createdAt - a.createdAt);
+  const sec = $('#myDroneSection'); if (sec) sec.hidden = mineDrones.length === 0;
+  const md = $('#myDroneMeta'); if (md) md.textContent = mineDrones.length + '건';
+  const el = $('#myDroneList'); if (el) el.innerHTML = mineDrones.map(droneReqCardHTML).join('');
+}
+
+/* ============================================================
+   탭 / 기본 동작
+   ============================================================ */
+let lastTab = null;
+function render() {
+  renderHeader();
+  renderPills();
+  if (state.tab === 'live') renderLiveTab();
+  else if (state.tab === 'bounty') renderBountyTab();
+  else renderDroneTab();
+}
+
+function setTab(tab) {
+  if (!['live', 'bounty', 'drone'].includes(tab)) tab = 'live';
+  const changed = lastTab !== tab;
+  state.tab = tab;
+  sess.set('nc:tab', tab);
+  ['live', 'bounty', 'drone'].forEach(t => {
+    const el = document.getElementById('tab-' + t);
+    if (el) el.hidden = (t !== tab);
+  });
+  $$('.dock button').forEach(b => {
+    const on = b.dataset.tab === tab;
+    b.classList.toggle('active', on);
+    if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+  });
+  render();
+  lastTab = tab;
+  if (changed) { try { window.scrollTo(0, 0); } catch (e) {} }
+}
+
+function setHood(id) {
+  if (!HOODS[id]) return;
+  state.hood = id;
+  sess.set('nc:hood', id);
+  render();
+}
+
+function toggleShooter() {
+  state.shooterLive = !state.shooterLive;
+  store.set('shooter:live', state.shooterLive ? '1' : '0');
+  render();
+  toast(state.shooterLive
+    ? '내 위치를 실시간으로 공개했어요 · [실시간] 지도에 내 LIVE 핀이 떠요'
+    : '내 위치 공개를 껐어요');
+}
+
+function acceptRequest(id) {
+  const r = getReq(id);
+  if (!r || r.status !== 'review' || !r.submission) return;
+  const fee = feeOf(r.bounty), pay = payoutOf(r.bounty);
+  r.status = 'paid';
+  r.paidAt = Date.now();
+  r.payout = pay;
+  r.fee = fee;
+  if (r.submission.by === 'me') {
+    state.earned += pay;
+    store.set('wallet:earned', String(state.earned));
+    toast('수락 완료! 수고비 ' + money(pay) + ' 지갑에 적립 (수수료 ' + money(fee) + ')');
+  } else {
+    toast((r.submission.name || r.submission.handle || '촬영자') + '님에게 ' + money(pay) + ' 지급 완료 · 수수료 ' + money(fee));
+  }
+  saveReq(r);
+  render();
+}
+
+function redoRequest(id) {
+  const r = getReq(id);
+  if (!r || r.status !== 'review') return;
+  r.status = 'open';
+  r.submission = null;
+  r.redo = true;
+  r.createdAt = Date.now();
+  saveReq(r);
+  render();
+  toast('재촬영을 요청했어요 · 촬영자에게 다시 알림이 갔어요');
+}
+
+/* ============================================================
+   시트 (요청 상세 / 촬영 수락 / 요청 작성 / 드론 요청)
+   ============================================================ */
+function openSheet(html) {
+  const root = $('#sheetRoot');
+  root.innerHTML = '<div class="sheet-scrim" id="sheetScrim"></div><div class="sheet" role="dialog" aria-modal="true">' + html + '</div>';
+  document.body.classList.add('locked');
+  $('#sheetScrim').onclick = closeSheet;
+  $$('.js-close-sheet', root).forEach(b => { b.onclick = closeSheet; });
+}
+function closeSheet() {
+  const root = $('#sheetRoot');
+  if (root) root.innerHTML = '';
+  if (!viewerState) document.body.classList.remove('locked');
+}
+
+function openRequestSheet(id) {
+  const r = getReq(id);
+  if (!r) return;
+  const fee = feeOf(r.bounty), pay = payoutOf(r.bounty);
+  const conds = (r.conditions || []).map(c => '<span class="v-chip">' + esc(c) + '</span>').join('');
+  let action = '';
+  if (r.status === 'open') {
+    action = '<button class="btn-primary" id="rsShoot">' + (r.mine ? '촬영자 역할로 직접 수락 (데모)' : '이 현장 수락하고 찍기 · ' + money(pay)) + '</button>';
+  } else if (r.status === 'review') {
+    action = '<button class="btn-primary" id="rsGoto">수고비 탭에서 확인 · 지급하기</button>';
+  } else {
+    action = '<div class="sheet-note" style="margin-top:4px">지급완료 · 촬영자에게 ' + money(pay) + ' 지급 · 플랫폼 수수료 ' + money(fee) + '</div>';
+  }
+  openSheet(
+    '<div class="sheet-grab"></div>' +
+    '<div class="sheet-head"><div>' +
+      '<div class="kicker">' + (r.kind === 'drone' ? '드론 항공 촬영 요청' : '현장 촬영 요청') + ' · ' + esc(HOODS[r.hood].name) + '</div>' +
+      '<h3 class="sheet-title">' + esc(r.place) + '</h3>' +
+    '</div><button class="icon-btn js-close-sheet" aria-label="닫기"><svg class="glyph" aria-hidden="true"><use href="#glyph-x"></use></svg></button></div>' +
+    '<div class="mc-top">' + statusBadge(r) + (r.mine ? '<span class="badge mine">내 요청</span>' : '') + '<span class="mc-time">' + timeAgo(r.createdAt) + ' · ' + (r.dist ? r.dist + 'm' : '내 위치') + '</span></div>' +
+    '<div class="v-chips" style="margin-top:12px">' + conds + '<span class="v-chip">가로 10초</span><span class="v-chip">GPS+시각 워터마크</span></div>' +
+    '<div class="preview" style="margin-top:14px">' +
+      '<div class="pv-row"><span class="k">결제 금액</span><span class="v">' + money(r.bounty) + '</span></div>' +
+      '<div class="pv-row"><span class="k">촬영자 수령</span><span class="v payout">' + money(pay) + '</span></div>' +
+      '<div class="pv-row"><span class="k">플랫폼 수수료 (15%)</span><span class="v">' + money(fee) + '</span></div>' +
+    '</div>' +
+    '<div class="sheet-note">' + (r.mine ? '내가 건 요청이에요.' : '요청자 ' + esc(r.requester || '익명')) + ' · ' + (r.public === false ? '비공개 요청' : '공개 요청') + '</div>' +
+    '<div style="margin-top:14px">' + action + '</div>'
+  );
+  const sb = $('#rsShoot'); if (sb) sb.onclick = () => openShooterSheet(r.id);
+  const gb = $('#rsGoto'); if (gb) gb.onclick = () => { closeSheet(); setTab('bounty'); };
+}
+
+function openShooterSheet(id) {
+  const r = getReq(id);
+  if (!r || r.status !== 'open') return;
+  const fee = feeOf(r.bounty), pay = payoutOf(r.bounty);
+  const conds = ['가로 10초 이상 영상'].concat(r.conditions || []).concat(['간판·줄이 한 화면에 보이게', '실시간 GPS + 시각 워터마크']);
+  openSheet(
+    '<div class="sheet-grab"></div>' +
+    '<div class="sheet-head"><div>' +
+      '<div class="kicker">요청 수락 & 촬영 완료 · 데모</div>' +
+      '<h3 class="sheet-title">' + esc(r.place) + '</h3>' +
+    '</div><button class="icon-btn js-close-sheet" aria-label="닫기"><svg class="glyph" aria-hidden="true"><use href="#glyph-x"></use></svg></button></div>' +
+    '<div class="preview">' +
+      '<div class="pv-main"><span class="lab">받는 수고비</span><span class="val" style="color:var(--lime)">' + money(pay) + '</span></div>' +
+      '<div class="pv-row"><span class="k">고객 결제 ' + money(r.bounty) + '</span><span class="v">수수료 ' + money(fee) + ' (15%)</span></div>' +
+    '</div>' +
+    '<div class="block-label">촬영 조건</div>' +
+    '<div class="fill-box checks">' + conds.map(c => '<div class="check-row"><svg class="glyph" aria-hidden="true"><use href="#glyph-check"></use></svg><span>' + esc(c) + '</span></div>').join('') + '</div>' +
+    '<div class="block-label">현장 증빙 <small>· 선택</small></div>' +
+    '<label class="file-drop" id="fileDrop"><input type="file" id="proofFile" accept="video/*,image/*" hidden>' +
+      '<svg class="glyph" aria-hidden="true"><use href="#glyph-camera"></use></svg><span id="fileName">현장 사진·영상 첨부하기</span></label>' +
+    '<p class="sheet-note">첨부 없이도 데모로 제출돼요. 제출하면 요청자 확인 후 수고비가 지급돼요.</p>' +
+    '<button class="btn-primary" id="shootSubmit" style="margin-top:14px">요청 수락 & 촬영 완료 (데모)</button>'
+  );
+  let pickedName = '';
+  const fi = $('#proofFile');
+  if (fi) fi.onchange = () => {
+    const f = fi.files && fi.files[0];
+    if (f) {
+      pickedName = f.name;
+      const fn = $('#fileName'); if (fn) fn.textContent = f.name;
+      const fd = $('#fileDrop'); if (fd) fd.classList.add('has');
+    }
+  };
+  const sub = $('#shootSubmit');
+  if (sub) sub.onclick = () => {
+    r.status = 'review';
+    r.submission = {
+      by: 'me', handle: '@gojong6', name: '나',
+      dist: r.mine ? 120 : (r.dist || 120),
+      at: Date.now(),
+      fileName: pickedName || ('live_' + clockHM(Date.now()).replace(':', '') + '.mp4'),
+      duration: 10,
+      gps: r.place + ' 반경 24m',
+      condOk: true,
+    };
+    saveReq(r);
+    closeSheet();
+    toast(r.mine
+      ? '촬영 완료! 이제 [내 요청]에서 확인하고 수고비를 지급하세요'
+      : '촬영 완료로 제출했어요! 요청자 확인 후 수고비가 지급돼요');
+    render();
+  };
+}
+
+/* ----- 요청 작성 (수고비) ----- */
+function openComposer() {
+  const hood = HOODS[state.hood];
+  const form = { loc: hood.composerDefault, conds: new Set(['인파/혼잡도 확인']), bounty: 2000, custom: false, customVal: '', pub: true };
+  openSheet(
+    '<div class="sheet-grab"></div>' +
+    '<div class="sheet-head"><div>' +
+      '<div class="kicker">수고비 걸고 촬영 요청</div>' +
+      '<h3 class="sheet-title">어디를 찍어드릴까요?</h3>' +
+    '</div><button class="icon-btn js-close-sheet" aria-label="닫기"><svg class="glyph" aria-hidden="true"><use href="#glyph-x"></use></svg></button></div>' +
+    '<div class="block-label" style="margin-top:2px">촬영 위치</div>' +
+    '<input class="field" id="cmpLoc" type="text" maxlength="40" value="' + esc(form.loc) + '" placeholder="예) 인천 구월동 로데오거리 입구" enterkeyhint="done">' +
+    '<div class="chips" id="cmpPlaces" style="margin-top:8px">' + hood.places.map(p => '<button type="button" class="chip" data-place="' + esc(p.name) + '">' + esc(p.name) + '</button>').join('') + '</div>' +
+    '<div class="block-label">찾고 싶은 것 <small>· 여러 개 선택</small></div>' +
+    '<div class="chips" id="cmpConds">' + COND_LIST.map(c => '<button type="button" class="chip' + (form.conds.has(c) ? ' on' : '') + '" data-cond="' + esc(c) + '">' + esc(c) + '</button>').join('') + '</div>' +
+    '<div class="block-label">수고비</div>' +
+    '<div class="bounty-pills" id="cmpBounty">' + [1000, 2000, 3000, 5000].map(v => '<button type="button" class="bp' + (v === form.bounty ? ' on' : '') + '" data-bounty="' + v + '">' + money(v) + '</button>').join('') + '<button type="button" class="bp" data-bounty="custom">직접 입력</button></div>' +
+    '<input class="field" id="cmpCustom" inputmode="numeric" maxlength="6" placeholder="원하는 금액 (원, 500원 이상)" style="margin-top:8px;display:none">' +
+    '<div class="preview" style="margin-top:14px">' +
+      '<div class="pv-main"><span class="lab">결제 금액</span><span class="val" id="pvPay">' + money(form.bounty) + '</span></div>' +
+      '<div class="pv-row"><span class="k">촬영자 수령</span><span class="v payout" id="pvPayout">' + money(payoutOf(form.bounty)) + '</span></div>' +
+      '<div class="pv-row"><span class="k">플랫폼 수수료 (15%)</span><span class="v" id="pvFee">' + money(feeOf(form.bounty)) + '</span></div>' +
+    '</div>' +
+    '<div class="fill-box" style="margin-top:10px"><div class="toggle-row"><div class="tr-main">' +
+      '<div class="tr-title">다른 사람에게도 공개</div><div class="tr-sub" id="pubSub">켜면 실시간 지도와 피드에 핀이 떠요</div></div>' +
+      '<button type="button" class="switch on" id="cmpPub" role="switch" aria-checked="true" aria-label="다른 사람에게도 공개"></button>' +
+    '</div></div>' +
+    '<div class="form-err" id="cmpErr" style="display:none"></div>' +
+    '<button type="button" class="btn-primary" id="cmpSubmit" style="margin-top:14px">요청 걸기 · ' + money(form.bounty) + '</button>'
+  );
+
+  const locInput = $('#cmpLoc'), customInput = $('#cmpCustom'), errEl = $('#cmpErr');
+  const curBounty = () => form.custom ? (parseInt(String(form.customVal).replace(/[^0-9]/g, ''), 10) || 0) : form.bounty;
+  function freshPreview() {
+    const b = curBounty();
+    const p = $('#pvPay'), po = $('#pvPayout'), f = $('#pvFee'), sb = $('#cmpSubmit');
+    if (p) p.textContent = money(b);
+    if (po) po.textContent = money(Math.max(0, b - feeOf(b)));
+    if (f) f.textContent = money(feeOf(b));
+    if (sb) sb.textContent = '요청 걸기 · ' + money(b);
+  }
+  $$('#cmpPlaces .chip').forEach(ch => {
+    ch.onclick = () => {
+      locInput.value = ch.dataset.place;
+      form.loc = ch.dataset.place;
+      $$('#cmpPlaces .chip').forEach(x => x.classList.remove('on'));
+      ch.classList.add('on');
+      errEl.style.display = 'none';
+    };
+  });
+  locInput.oninput = () => { form.loc = locInput.value; errEl.style.display = 'none'; };
+  $$('#cmpConds .chip').forEach(ch => {
+    ch.onclick = () => {
+      const c = ch.dataset.cond;
+      if (form.conds.has(c)) { form.conds.delete(c); ch.classList.remove('on'); }
+      else { form.conds.add(c); ch.classList.add('on'); }
+    };
+  });
+  $$('#cmpBounty .bp').forEach(b => {
+    b.onclick = () => {
+      $$('#cmpBounty .bp').forEach(x => x.classList.remove('on'));
+      b.classList.add('on');
+      if (b.dataset.bounty === 'custom') {
+        form.custom = true; customInput.style.display = 'block'; customInput.focus();
+      } else {
+        form.custom = false; form.bounty = parseInt(b.dataset.bounty, 10); customInput.style.display = 'none';
+      }
+      freshPreview();
+    };
+  });
+  customInput.oninput = () => { form.customVal = customInput.value; freshPreview(); };
+  const pubBtn = $('#cmpPub');
+  pubBtn.onclick = () => {
+    form.pub = !form.pub;
+    pubBtn.classList.toggle('on', form.pub);
+    pubBtn.setAttribute('aria-checked', form.pub ? 'true' : 'false');
+    $('#pubSub').textContent = form.pub ? '켜면 실시간 지도와 피드에 핀이 떠요' : '끄면 실시간 지도·피드에 뜨지 않고 [수고비] 탭에서만 보여요';
+  };
+  const showErr = msg => { errEl.textContent = msg; errEl.style.display = 'block'; };
+  $('#cmpSubmit').onclick = () => {
+    const loc = locInput.value.trim().replace(/\s+/g, ' ');
+    if (!loc) { showErr('어디를 찍을지 입력해 주세요.'); locInput.focus(); return; }
+    const b = curBounty();
+    if (form.custom && (!b || b < 500)) { showErr('수고비는 500원 이상 입력해 주세요.'); customInput.focus(); return; }
+    if (b > 100000) { showErr('수고비는 100,000원 이하로 입력해 주세요.'); customInput.focus(); return; }
+    const req = createRequest({ hood: state.hood, place: loc, bounty: b, conditions: Array.from(form.conds), pub: form.pub, kind: 'video' });
+    closeSheet();
+    state.hood = req.hood; sess.set('nc:hood', req.hood);
+    if (req.public) {
+      state.layer = 'bounty'; sess.set('nc:layer', 'bounty');
+      setTab('live');
+      toast('요청을 걸었어요 · ' + money(req.bounty) + ' 수고비 핀을 꽂았어요');
+      requestAnimationFrame(() => {
+        const el = document.querySelector('.pin[data-open-req="' + req.id + '"]');
+        if (el) el.classList.add('new');
+      });
+    } else {
+      setTab('bounty');
+      toast('비공개 요청을 걸었어요 · [수고비] 탭에서만 보여요');
+    }
+  };
+}
+
+/* ----- 드론 요청 작성 ----- */
+function openDroneComposer() {
+  const hood = HOODS[state.hood];
+  const form = { loc: hood.droneDefault, purpose: '야경', tier: 10000 };
+  const purposes = ['야경', '인파·행사', '교통 흐름', '건물·부지'];
+  const tiers = [10000, 20000, 30000];
+  openSheet(
+    '<div class="sheet-grab"></div>' +
+    '<div class="sheet-head"><div>' +
+      '<div class="kicker">드론 항공 촬영 요청</div>' +
+      '<h3 class="sheet-title">어디를 상공에서 찍어드릴까요?</h3>' +
+    '</div><button class="icon-btn js-close-sheet" aria-label="닫기"><svg class="glyph" aria-hidden="true"><use href="#glyph-x"></use></svg></button></div>' +
+    '<div class="block-label" style="margin-top:2px">촬영 위치</div>' +
+    '<input class="field" id="drLoc" type="text" maxlength="40" value="' + esc(form.loc) + '" placeholder="예) 인천 구월동 로데오거리 상공">' +
+    '<div class="block-label">촬영 목적</div>' +
+    '<div class="chips" id="drPurpose">' + purposes.map(p => '<button type="button" class="chip' + (p === form.purpose ? ' on' : '') + '" data-purpose="' + esc(p) + '">' + esc(p) + '</button>').join('') + '</div>' +
+    '<div class="block-label">수고비 <small>· 드론 촬영 티어</small></div>' +
+    '<div class="bounty-pills" id="drTier">' + tiers.map(v => '<button type="button" class="bp' + (v === form.tier ? ' on' : '') + '" data-tier="' + v + '">' + money(v) + '</button>').join('') + '</div>' +
+    '<div class="preview" style="margin-top:14px">' +
+      '<div class="pv-main"><span class="lab">결제 금액</span><span class="val" id="drPay">' + money(form.tier) + '</span></div>' +
+      '<div class="pv-row"><span class="k">드론 촬영자 수령</span><span class="v payout" id="drPayout">' + money(payoutOf(form.tier)) + '</span></div>' +
+      '<div class="pv-row"><span class="k">플랫폼 수수료 (15%)</span><span class="v" id="drFee">' + money(feeOf(form.tier)) + '</span></div>' +
+    '</div>' +
+    '<p class="sheet-note">도심·야간 드론 촬영은 비행승인/촬영허가 구역 확인 필요 · 승인된 드론 촬영자만 수락할 수 있어요.</p>' +
+    '<button type="button" class="btn-primary" id="drSubmit" style="margin-top:14px">드론 촬영 요청하기 · ' + money(form.tier) + '</button>'
+  );
+  const locInput = $('#drLoc');
+  locInput.oninput = () => { form.loc = locInput.value; };
+  $$('#drPurpose .chip').forEach(ch => {
+    ch.onclick = () => { form.purpose = ch.dataset.purpose; $$('#drPurpose .chip').forEach(x => x.classList.remove('on')); ch.classList.add('on'); };
+  });
+  $$('#drTier .bp').forEach(b => {
+    b.onclick = () => {
+      form.tier = parseInt(b.dataset.tier, 10);
+      $$('#drTier .bp').forEach(x => x.classList.remove('on')); b.classList.add('on');
+      $('#drPay').textContent = money(form.tier);
+      $('#drPayout').textContent = money(payoutOf(form.tier));
+      $('#drFee').textContent = money(feeOf(form.tier));
+      $('#drSubmit').textContent = '드론 촬영 요청하기 · ' + money(form.tier);
+    };
+  });
+  $('#drSubmit').onclick = () => {
+    const loc = locInput.value.trim().replace(/\s+/g, ' ');
+    if (!loc) { locInput.focus(); return; }
+    createRequest({ hood: state.hood, place: loc, bounty: form.tier, conditions: [form.purpose], pub: true, kind: 'drone' });
+    closeSheet();
+    setTab('drone');
+    toast('드론 촬영 요청을 걸었어요 · ' + money(form.tier) + ' 수고비');
+  };
+}
+
+function createRequest(opt) {
+  const hoodObj = HOODS[opt.hood];
+  const norm = s => s.replace(/\s+/g, '');
+  let pos = null;
+  for (const p of hoodObj.places) {
+    if (norm(opt.place).includes(norm(p.name)) || norm(p.name).includes(norm(opt.place))) { pos = { x: p.x, y: p.y }; break; }
+  }
+  if (!pos) {
+    const h = hoodObj.center;
+    const hash = Array.from(opt.place).reduce((a, c) => a + c.charCodeAt(0), 0);
+    pos = { x: h.x + ((hash % 40) - 20), y: h.y + ((Math.floor(hash / 4) % 28) - 14) };
+  }
+  const offs = [[0, 0], [18, -13], [-18, 13], [20, 14], [-20, -14], [0, -20], [0, 20], [30, 0], [-30, 0]];
+  let placed = false;
+  for (const o of offs) {
+    const bx = pos.x + o[0], by = pos.y + o[1];
+    if (bx < 14 || bx > 386 || by < 20 || by > 288) continue;
+    if (!requests.some(r => r.hood === opt.hood && Math.abs(r.x - bx) < 16 && Math.abs(r.y - by) < 14)) { pos = { x: bx, y: by }; placed = true; break; }
+  }
+  const id = 'u' + Date.now().toString(36) + Math.floor(Math.random() * 90 + 10);
+  const req = {
+    id, hood: opt.hood, place: opt.place, short: opt.place.replace(/^(인천|서울|부산)\s*/, '').slice(0, 12),
+    kind: opt.kind || 'video', bounty: opt.bounty, status: 'open', mine: true, requester: '나',
+    public: opt.pub !== false, conditions: opt.conditions || [], createdAt: Date.now(),
+    x: pos.x, y: pos.y, dist: 0,
+  };
+  requests.push(req);
+  saveReq(req);
+  return req;
+}
+
+/* ============================================================
+   뷰어 (프리롤 광고 → 라이브 / 항공뷰 + 하단 배너)
+   ============================================================ */
+let viewerState = null;
+let adTimer = null, clockTimer = null, jitterTimer = null;
+let adLeft = 3;
+
+function bumpCounter(key) {
+  const n = (parseInt(store.get(key, '0'), 10) || 0) + 1;
+  store.set(key, String(n));
+  return n;
+}
+
+function openViewer(mode, id) {
+  let item = null;
+  if (mode === 'live') item = (id === 'my-live') ? myLiveStream(state.hood) : STREAMS.find(s => s.id === id);
+  else item = DRONES.find(d => d.id === id);
+  if (!item) return;
+  const n = bumpCounter('ad:preroll');
+  viewerState = { mode, item, step: 'ad', ad: ADS[(n - 1) % ADS.length], banner: BANNERS[(n - 1) % BANNERS.length] };
+  document.body.classList.add('locked');
+  renderViewer();
+  startAdCountdown();
+}
+
+function startAdCountdown() {
+  clearInterval(adTimer);
+  adLeft = 3;
+  updateSkipUI();
+  adTimer = setInterval(() => {
+    adLeft -= 1;
+    updateSkipUI();
+    if (adLeft <= 0) { clearInterval(adTimer); adTimer = null; }
+  }, 1000);
+}
+function updateSkipUI() {
+  const btn = document.getElementById('skipBtn');
+  if (!btn) return;
+  if (adLeft > 0) { btn.disabled = true; btn.classList.remove('ready'); btn.textContent = adLeft + '초 후 건너뛰기'; }
+  else { btn.disabled = false; btn.classList.add('ready'); btn.textContent = '건너뛰기 ▶'; }
+}
+
+function goStream() {
+  clearInterval(adTimer); adTimer = null;
+  if (!viewerState) return;
+  viewerState.step = 'stream';
+  bumpCounter('ad:banner');
+  renderViewer();
+  startStreamTimers();
+}
+
+function startStreamTimers() {
+  clearInterval(clockTimer); clearInterval(jitterTimer);
+  clockTimer = setInterval(() => {
+    const el = document.getElementById('wmClock');
+    if (el) el.textContent = fullClock(new Date());
+  }, 1000);
+  jitterTimer = setInterval(() => {
+    if (!viewerState || viewerState.step !== 'stream') return;
+    const base = viewerState.item.viewers || 1;
+    const v = Math.max(1, base + Math.round(Math.sin(Date.now() / 7000) * 2) + ((Math.random() * 3 | 0) - 1));
+    const a = document.getElementById('pViewers'); if (a) a.textContent = v;
+    const b = document.getElementById('pViewersSub'); if (b) b.textContent = v;
+  }, 3500);
+}
+
+function renderViewer() {
+  const vs = viewerState; if (!vs) return;
+  const root = $('#viewerRoot');
+  if (vs.step === 'ad') {
+    const ad = vs.ad;
+    root.innerHTML =
+      '<div class="viewer" role="dialog" aria-modal="true" aria-label="프리롤 광고">' +
+        '<div class="v-ad">' +
+          '<div class="v-ad-top">' +
+            '<button class="icon-btn" id="adClose" aria-label="광고 닫기"><svg class="glyph" aria-hidden="true"><use href="#glyph-x"></use></svg></button>' +
+            '<span class="ad-pill">AD</span>' +
+            '<span class="v-ad-cap">프리롤 광고 · ' + (vs.mode === 'drone' ? '드론 항공뷰' : '거리 라이브') + ' 시작 전</span>' +
+            '<button class="skip-btn" id="skipBtn" disabled>3초 후 건너뛰기</button>' +
+          '</div>' +
+          '<div class="ad-creative" style="--ad-a:' + ad.from + ';--ad-b:' + ad.to + '">' +
+            '<span class="ad-brand">' + esc(ad.brand) + ' · ' + esc(ad.tag) + '</span>' +
+            '<h3 class="ad-headline">' + esc(ad.headline) + '</h3>' +
+            '<p class="ad-sub">' + esc(ad.sub) + '</p>' +
+            '<button class="ad-cta" id="adCta">' + esc(ad.cta) + ' →</button>' +
+          '</div>' +
+          '<div class="v-ad-foot">프리롤 노출 1회 · 예상 광고 수익 ₩40 (프로토타입)</div>' +
+        '</div>' +
+      '</div>';
+    $('#adClose').onclick = closeViewer;
+    $('#adCta').onclick = () => toast('데모 광고예요 · 실제 서비스에선 광고주 페이지로 이동해요');
+    $('#skipBtn').onclick = () => { const b = $('#skipBtn'); if (b && !b.disabled) goStream(); };
+    updateSkipUI();
+    return;
+  }
+
+  const it = vs.item;
+  const isDrone = vs.mode === 'drone';
+  const gps = GPS[it.hood] || GPS.guwol;
+  const scene = isDrone ? aerialSVG(it) : sceneSVG(it);
+  const tip = parseInt(store.get('tip:' + it.id, '0'), 10) || 0;
+  const title = isDrone ? it.name : it.place;
+  const sub = isDrone
+    ? esc(it.handle) + ' · 드론 ' + it.alt + 'm · 시청 <span id="pViewersSub">' + it.viewers + '</span>명'
+    : esc(it.handle) + ' · ' + (it.dist ? it.dist + 'm 거리 · ' : '') + '시청 <span id="pViewersSub">' + it.viewers + '</span>명' + (it.badge ? ' · ' + esc(it.badge) : '');
+  const chips = isDrone
+    ? '<span class="v-chip">고도 ' + it.alt + 'm</span><span class="v-chip">배터리 ' + it.battery + '%</span><span class="v-chip">풍속 ' + it.wind + 'm/s</span><span class="v-chip" style="color:var(--lime)">● 비행중</span>'
+    : '<span class="v-chip">' + esc(it.badge || '현장 확인') + '</span><span class="v-chip">가로 10초</span><span class="v-chip">GPS+시각 워터마크</span>';
+  const r1 = isDrone ? '야경 좋아요' : '잘 보여요';
+  const r2 = isDrone ? '라인 보여요' : '사람 많네요';
+  root.innerHTML =
+    '<div class="viewer" role="dialog" aria-modal="true" aria-label="' + esc(title) + ' 라이브">' +
+      '<div class="v-stream">' +
+        '<div class="player">' +
+          '<div class="scene">' + scene + '</div>' +
+          (isDrone ? hudHTML(it) : '') +
+          '<div class="p-top">' +
+            '<button class="icon-btn" id="vClose" aria-label="닫기"><svg class="glyph" aria-hidden="true"><use href="#glyph-chevron-down"></use></svg></button>' +
+            '<span class="live-badge"><i></i>LIVE</span>' +
+            '<span class="p-viewers"><svg class="glyph" aria-hidden="true"><use href="#glyph-eye"></use></svg><span id="pViewers">' + it.viewers + '</span></span>' +
+            '<span class="p-spacer"></span>' +
+            '<span class="p-mode">' + (isDrone ? '드론 · 고도 ' + it.alt + 'm' : '거리 라이브') + '</span>' +
+          '</div>' +
+          '<div class="watermark">' +
+            '<div class="wm-line"><span class="wm-dot"></span>GPS ' + gps.lat + ' ' + gps.lng + (isDrone ? ' · ALT ' + it.alt + 'm' : '') + '</div>' +
+            '<div class="wm-line wm-sub"><span id="wmClock">' + fullClock(new Date()) + '</span> · 수고비 인증 워터마크</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="v-info">' +
+          '<div><div class="v-title">' + esc(title) + '</div><div class="v-sub">' + sub + '</div></div>' +
+          '<div class="v-chips">' + chips + '</div>' +
+          '<div class="v-actions">' +
+            '<button class="tip-btn" id="tipBtn">' + (tip > 0 ? '팁 ' + money(tip) + ' 보냄 · +500원' : '수고비 +500원 팁') + '</button>' +
+            '<button class="react-btn" data-react="1">' + r1 + '</button>' +
+            '<button class="react-btn" data-react="2">' + r2 + '</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="banner-ad" id="bannerAd" role="button" tabindex="0" aria-label="배너 광고">' +
+          '<span class="ad-pill sm">AD</span>' +
+          '<div class="ba-text"><div class="ba-main">' + esc(vs.banner.main) + '</div><div class="ba-sub">배너 광고 자리 · 클릭률·CPM 수익 슬롯</div></div>' +
+          '<span class="ba-cta">' + esc(vs.banner.cta) + '</span>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
+
+  $('#vClose').onclick = closeViewer;
+  $('#bannerAd').onclick = () => toast('배너 광고 데모예요 · 실제 서비스에선 제휴 링크로 이어져요');
+  $('#tipBtn').onclick = () => {
+    const next = (parseInt(store.get('tip:' + it.id, '0'), 10) || 0) + 500;
+    store.set('tip:' + it.id, String(next));
+    const btn = $('#tipBtn'); if (btn) btn.textContent = '팁 ' + money(next) + ' 보냄 · +500원';
+    toast('수고비 ' + money(500) + ' 팁을 보냈어요 (데모)');
+  };
+  $$('.react-btn', root).forEach(b => {
+    b.onclick = () => { b.classList.add('on'); toast('반응을 보냈어요 · 요청자·촬영자에게 전달돼요 (데모)'); };
+  });
+}
+
+function closeViewer() {
+  clearInterval(adTimer); adTimer = null;
+  clearInterval(clockTimer); clockTimer = null;
+  clearInterval(jitterTimer); jitterTimer = null;
+  viewerState = null;
+  const root = $('#viewerRoot'); if (root) root.innerHTML = '';
+  if (!document.body.classList.contains('sheet-open')) document.body.classList.remove('locked');
+  document.body.classList.remove('locked');
+  if (state.tab === 'bounty') renderBountyTab();
+}
+
+/* ============================================================
+   이벤트 & 초기화
+   ============================================================ */
+document.addEventListener('click', e => {
+  const el = e.target.closest && e.target.closest('[data-tab],[data-hood],[data-layer],[data-open-stream],[data-open-drone],[data-open-req],[data-act]');
+  if (!el) return;
+  if (el.dataset.tab) { setTab(el.dataset.tab); return; }
+  if (el.dataset.hood) { setHood(el.dataset.hood); return; }
+  if (el.dataset.layer) {
+    state.layer = el.dataset.layer === 'bounty' ? 'bounty' : 'live';
+    sess.set('nc:layer', state.layer);
+    renderLiveTab();
+    return;
+  }
+  if (el.dataset.openStream) { openViewer('live', el.dataset.openStream); return; }
+  if (el.dataset.openDrone) { openViewer('drone', el.dataset.openDrone); return; }
+  if (el.dataset.openReq) { openRequestSheet(el.dataset.openReq); return; }
+  switch (el.dataset.act) {
+    case 'toggle-shooter': toggleShooter(); break;
+    case 'compose': openComposer(); break;
+    case 'compose-drone': openDroneComposer(); break;
+    case 'shoot': openShooterSheet(el.dataset.id); break;
+    case 'accept': acceptRequest(el.dataset.id); break;
+    case 'redo': redoRequest(el.dataset.id); break;
+  }
+});
+
+document.addEventListener('click', e => {
+  const a = e.target.closest && e.target.closest('a[href^="prompt:"]');
+  if (a && /github\.io$/.test(location.hostname)) {
+    e.preventDefault();
+    toast('Pickle 앱 미니앱으로 열면 말로 바로 요청할 수 있어요');
+  }
+});
+
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  if (viewerState) { closeViewer(); return; }
+  if ($('#sheetRoot') && $('#sheetRoot').innerHTML.trim()) closeSheet();
+});
+
+function init() {
+  requests = loadRequests();
+  setTab(state.tab);
+}
+
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+else init();
+
+})();
+</script>
+</body>
+</html>
